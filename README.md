@@ -36,6 +36,7 @@ https://discord.gg/WKe9WWJ3HE
    dependencies:
      opentelemetry-sdk:
        github: wyhaines/opentelemetry-sdk.cr
+       version: ~> 1.0
    ```
 
 2. Run `shards install`

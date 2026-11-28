@@ -1,5 +1,5 @@
 name: opentelemetry-sdk
-version: 0.6.4
+version: 1.0.0
 
 authors:
   - Kirk Haines <wyhaines@gmail.com>
@@ -11,7 +11,7 @@ license: "Apache 2.0"
 dependencies:
   opentelemetry-api:
     github: wyhaines/opentelemetry-api.cr
-    branch: main
+    version: ~> 1.0
   db:
     github: crystal-lang/crystal-db
     version: ~> 0.15
