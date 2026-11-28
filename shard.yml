@@ -11,7 +11,7 @@ license: "Apache 2.0"
 dependencies:
   opentelemetry-api:
     github: wyhaines/opentelemetry-api.cr
-    version: ~> 1.0
+    branch: main
   db:
     github: crystal-lang/crystal-db
     version: ~> 0.15
