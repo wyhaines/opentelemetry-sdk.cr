@@ -21,6 +21,7 @@ module OpenTelemetry
     getter span_stack : Array(Span) = [] of Span
     getter output_stack : Deque(Span) = Deque(Span).new
     @root_span : Span? = nil
+    @descendant_exception : NamedTuple(type: String, message: String, stacktrace: String)? = nil
     getter resource : Resource = Resource.new
     property current_span : Span? = nil
     property span_context : SpanContext = SpanContext.new
@@ -168,32 +169,29 @@ module OpenTelemetry
         span = in_span_impl(span_name)
 
         exception = nil
-        # ameba:disable Lint/NotNil
-        current_trace = Fiber.current.current_trace.not_nil!
         begin
           result = yield span
         rescue exception
           unless exception.span_status_message_set?
-            # If there was an error, then we have to set the span status accordingly, and set the message.
-            span.status.error!(exception.message)
+            message = exception.message
+            details = {type: exception.class.name, message: message.to_s, stacktrace: exception.backtrace.join("\n")}
+            span.status.error!(message)
             span.add_event("exception") do |event|
-              event["exception.type"] = exception.class.name
-              event["exception.message"] = exception.message.to_s
-              event["exception.backtrace"] = exception.backtrace.join("\n")
+              event["exception.type"] = details[:type]
+              event["exception.message"] = details[:message]
+              event["exception.backtrace"] = details[:stacktrace]
             end
-            current_trace.span_context["exception.type"] = exception.class.name
-            current_trace.span_context["exception.message"] = exception.message.to_s
-            current_trace.span_context["exception.stacktrace"] = exception.backtrace.join("\n")
+            @descendant_exception = details if span != @root_span
             exception.span_status_message_set = true
           end
         end
 
-        if !exception && ((span == @root_span) && current_trace.span_context.trace_state.has_key?("exception.type"))
-          span.status.error!(current_trace.span_context["exception.message"])
+        if !exception && span == @root_span && (descendant_exception = @descendant_exception)
+          span.status.error!(descendant_exception[:message])
           span.add_event("exception") do |event|
-            event["exception.type"] = current_trace.span_context["exception.type"]
-            event["exception.message"] = current_trace.span_context["exception.message"]
-            event["exception.stacktrace"] = current_trace.span_context["exception.stacktrace"]
+            event["exception.type"] = descendant_exception[:type]
+            event["exception.message"] = descendant_exception[:message]
+            event["exception.stacktrace"] = descendant_exception[:stacktrace]
           end
         end
 
@@ -271,6 +269,7 @@ module OpenTelemetry
         raise InvalidSpanInSpanStackError.new(span_stack.last.inspect, span.inspect)
       end
       if span == @root_span && !@exported # && (_exporter = @exporter)
+        @descendant_exception = nil
         if _exporter = exporter
           # Re-examine how this works. Currently, all spans,
           # even those which have been sampled out, are sent to the

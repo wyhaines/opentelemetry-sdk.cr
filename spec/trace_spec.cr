@@ -259,6 +259,58 @@ describe OpenTelemetry::Trace, tags: ["Tracer"] do
     end
   end
 
+  it "keeps rescued child exceptions out of propagated trace state" do
+    trace = OpenTelemetry::TraceProvider.new(exporter: nil).trace
+    trace.span_context.trace_state["vendor"] = "state"
+
+    trace.in_span("root") do |root|
+      expect_raises(ArgumentError) do
+        trace.in_span("child") { "invalid input".to_i }
+      end
+
+      headers = HTTP::Headers.new
+      OpenTelemetry::Propagation::TraceContext.new(root.context, OpenTelemetry::Context.new).inject(headers)
+      headers["tracestate"].should eq "vendor=state"
+      trace.span_context.trace_state.should eq({"vendor" => "state"})
+    end
+  end
+
+  it "records a rescued descendant exception on the root even after trace state is cleared" do
+    trace = OpenTelemetry::TraceProvider.new(exporter: nil).trace
+    trace.span_context.trace_state["vendor"] = "state"
+    root, error = trace.in_span("root") do |span|
+      child_error = expect_raises(ArgumentError) do
+        trace.in_span("child") { "invalid input".to_i }
+      end
+
+      trace.span_context.trace_state.clear
+      {span, child_error}
+    end
+
+    root.status.code.should eq OpenTelemetry::Status::StatusCode::Error
+    root.status.message.should eq error.message
+    root.events.size.should eq 1
+    event = root.events.first
+    event.name.should eq "exception"
+    event["exception.type"].should eq "ArgumentError"
+    event["exception.message"].should eq error.message
+    event["exception.stacktrace"].should eq error.backtrace.join("\n")
+  end
+
+  it "clears descendant failure before reusing a trace after export" do
+    trace = OpenTelemetry::TraceProvider.new(exporter: OpenTelemetry::Exporter.new).trace
+
+    trace.in_span("first root") do
+      expect_raises(ArgumentError) do
+        trace.in_span("child") { "invalid input".to_i }
+      end
+    end
+
+    root = trace.in_span("second root") { |span| span }
+    root.status.code.should eq OpenTelemetry::Status::StatusCode::Unset
+    root.events.should be_empty
+  end
+
   it "reads resource attribute values through the trace" do
     checkout_config do
       trace = OpenTelemetry::TraceProvider.new.trace
