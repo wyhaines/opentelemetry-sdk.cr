@@ -11,13 +11,7 @@ license: "Apache 2.0"
 dependencies:
   opentelemetry-api:
     github: wyhaines/opentelemetry-api.cr
-    branch: main
-  db:
-    github: crystal-lang/crystal-db
-    version: ~> 0.15
-  splay_tree_map:
-    github: wyhaines/splay_tree_map.cr
-    version: ~> 1.0
+    branch: spec-1.0
   nbchannel:
     github: wyhaines/nbchannel.cr
     version: ~> 1.0
@@ -26,10 +20,6 @@ dependencies:
     version: ~> 1.1
   protobuf:
     github: jeromegn/protobuf.cr
-  retriable:
-    github: Sija/retriable.cr
-  debug:
-    github: Sija/debug.cr
 
 development_dependencies:
   ameba:

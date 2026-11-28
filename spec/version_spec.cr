@@ -1,13 +1,9 @@
 require "./spec_helper"
 require "yaml"
 
-describe OpenTelemetry::SDK::VERSION do
-  it "has a defined VERSION" do
-    OpenTelemetry::SDK::VERSION.empty?.should be_false
-  end
-
-  it "has matching versions in the code and in the shard.ym" do
-    yml = File.open(File.join(__DIR__, "..", "shard.yml")) { |file| YAML.parse file }
-    yml["version"].as_s.should eq OpenTelemetry::SDK::VERSION
+describe "SDK version" do
+  it "uses the version in shard.yml" do
+    manifest = YAML.parse(File.read(File.join(__DIR__, "../shard.yml")))
+    SDK::VERSION.should eq(manifest["version"].as_s)
   end
 end

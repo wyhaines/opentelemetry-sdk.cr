@@ -1,55 +1,75 @@
 require "./spec_helper"
 
-describe OpenTelemetry::Resource, tags: ["Resource"] do
-  resource = OpenTelemetry::Resource.new
+private alias Resource = SDK::Resources::Resource
 
-  around_each do |example|
-    resource = OpenTelemetry::Resource.new
-    verb = "GET"
-    url = "http://example.com/foo"
-    resource.set_attribute("verb", verb)
-    resource["url"] = url
-    resource["bools"] = true
-    resource["headers"] = Array(String).new
-    resource.get_attribute("headers") << "Content-Type: text/plain"
-    resource.get_attribute("headers") << "Content-Length: 23"
+describe Resource do
+  it "merges immutable attributes with updating values winning" do
+    original = Resource.create({"service.name" => "old", "a" => 1}, "schema")
+    updating = Resource.create({"service.name": "new", "b": 2})
+    result = original.merge(updating)
 
-    example.run
+    result.attributes.should eq(Attributes.from({"service.name": "new", "a": 1, "b": 2}))
+    result.schema_url.should eq("schema")
+    original.attributes["service.name"]?.try(&.unwrap).should eq("old")
+    Resource::EMPTY.merge(original).should eq(original)
+    original.merge(Resource::EMPTY).should eq(original)
+    original.merge(Resource.create(schema_url: "schema")).should eq(original)
+    Resource.create(schema_url: "").merge(original).should eq(original)
+    result.hash.should eq(Resource.new(result.attributes, "schema").hash)
   end
 
-  it "can create a resource and set/get attributes" do
-    resource["bools"] = false
-    resource["bools"].should be_false
-    resource.get_attribute("bools") << true
-    resource["bools"].should eq [false, true]
-    resource["headers"].should eq ["Content-Type: text/plain", "Content-Length: 23"]
+  it "reports a conflicting schema and retains the merged attributes" do
+    diagnostics = collect_diagnostics do
+      result = Resource.create({first: true}, "one").merge(Resource.create({second: true}, "two"))
+      result.schema_url.should be_nil
+      result.attributes.should eq(Attributes.from({first: true, second: true}))
+    end
+    diagnostics.size.should eq(1)
+    diagnostics.first[2].should eq(Log::Severity::Warn)
   end
 
-  it "can createa protobuf representation of a resource" do
-    # Check that this structure is correct.
+  it "provides SDK identity and an executable-derived service name" do
+    attributes = Resource.default.attributes
+    attributes["telemetry.sdk.name"]?.try(&.unwrap).should eq("OpenTelemetry::SDK")
+    attributes["telemetry.sdk.language"]?.try(&.unwrap).should eq("crystal")
+    attributes["telemetry.sdk.version"]?.try(&.unwrap).should eq(SDK::VERSION)
+    executable_name = Process.executable_path.try { |path| File.basename(path) }
+    attributes["service.name"]?.try(&.unwrap).should eq(executable_name ? "unknown_service:#{executable_name}" : "unknown_service")
   end
 
-  it "can create a json representation of a resource" do
-    resource.to_json.should eq <<-EJSON
-      {
-        "verb": "GET",
-        "url": "http://example.com/foo",
-        "bools": true,
-        "headers": [
-          "Content-Type: text/plain",
-          "Content-Length: 23"
-        ]
-      }
-      EJSON
+  it "merges SDK defaults, resource attributes, service name, and user data in order" do
+    env = {
+      "OTEL_RESOURCE_ATTRIBUTES" => "service.name=from-attrs,telemetry.sdk.language=env,region=west",
+      "OTEL_SERVICE_NAME"        => "from-service-name",
+    }
+    Resource.with_defaults(env: env).attributes["service.name"]?.try(&.unwrap).should eq("from-service-name")
+    user = Resource.create({"service.name" => "from-code"}, "user-schema")
+    merged = Resource.with_defaults(user, env)
+    merged.attributes["service.name"]?.try(&.unwrap).should eq("from-code")
+    merged.attributes["telemetry.sdk.language"]?.try(&.unwrap).should eq("env")
+    merged.attributes["telemetry.sdk.name"]?.try(&.unwrap).should eq("OpenTelemetry::SDK")
+    merged.attributes["region"]?.try(&.unwrap).should eq("west")
+    merged.schema_url.should eq("user-schema")
   end
 
-  it "seeds resource attributes and supports optional lookups" do
-    seeded = OpenTelemetry::Resource.new({"service.name" => "worker", "replicas" => 3})
+  it "percent-decodes keys and values, preserves plus signs, and ignores an empty service name" do
+    resource = Resource.from_env({
+      "OTEL_RESOURCE_ATTRIBUTES" => "a%3Db=c%2Cd%3D+e,service.name=from-attrs",
+      "OTEL_SERVICE_NAME"        => "",
+    })
+    resource.attributes["a=b"]?.try(&.unwrap).should eq("c,d=+e")
+    resource.attributes["service.name"]?.try(&.unwrap).should eq("from-attrs")
+  end
 
-    seeded["service.name"].should eq "worker"
-    seeded["replicas"]?.try(&.value).should eq 3
-    seeded.get_attribute?("replicas").try(&.key).should eq "replicas"
-    seeded["missing"]?.should be_nil
-    seeded.get_attribute?("missing").should be_nil
+  it "discards the whole variable on raw delimiters or decoding errors and reports one error" do
+    {"valid=one,invalid=a=b", "valid=one,k=a,b", "valid=one,k=%ZZ", "valid=one,k=%FF", "valid=one,k=%"}.each do |raw|
+      diagnostics = collect_diagnostics do
+        resource = Resource.from_env({"OTEL_RESOURCE_ATTRIBUTES" => raw, "OTEL_SERVICE_NAME" => "still-set"})
+        resource.attributes.should eq(Attributes.from({"service.name" => "still-set"}))
+      end
+      diagnostics.size.should eq(1)
+      diagnostics.first[1].to_s.should contain(raw)
+      diagnostics.first[2].should eq(Log::Severity::Error)
+    end
   end
 end
