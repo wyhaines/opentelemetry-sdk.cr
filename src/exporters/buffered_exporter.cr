@@ -53,6 +53,19 @@ module OpenTelemetry
           break if reaped?
           sleep(Time::Span.new(nanoseconds: 1))
         end
+
+        # Stopping: hand off whatever is still buffered, in batches.
+        loop do
+          while elements_size < @batch_threshold && (element = @buffer.receive?)
+            elements << element
+            elements_size += element.size
+          end
+          break if elements.empty?
+
+          handle(elements)
+          elements.clear
+          elements_size = 0
+        end
       end
     end
   end

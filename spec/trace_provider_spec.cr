@@ -260,4 +260,30 @@ describe OpenTelemetry::TraceProvider do
       provider.id_generator.should eq generator
     end
   end
+
+  describe "#shutdown" do
+    it "exports every trace that ended before it, and none after" do
+      checkout_config do
+        memory = IO::Memory.new
+        provider = OpenTelemetry::TraceProvider.new(
+          exporter: OpenTelemetry::Exporter.new(variant: :io, io: memory))
+        3.times { |index| provider.trace.in_span("before #{index}") { } }
+
+        provider.shutdown.should be_true
+        _, traces = FindJson.from_io(memory)
+        traces.map(&.["spans"][0]["name"].as_s).should eq ["before 0", "before 1", "before 2"]
+
+        provider.trace.in_span("after") { }
+        Fiber.yield
+        memory.size.should eq 0
+        provider.shutdown.should be_true
+      end
+    end
+
+    it "succeeds when the provider has no exporter" do
+      checkout_config do
+        OpenTelemetry::TraceProvider.new(exporter: nil).shutdown.should be_true
+      end
+    end
+  end
 end

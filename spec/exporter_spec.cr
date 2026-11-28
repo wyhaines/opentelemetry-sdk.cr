@@ -1,5 +1,6 @@
 require "./spec_helper"
 require "json"
+require "log/spec"
 
 private class BatchLatencyExporter < OpenTelemetry::Exporter::BufferedBase
   @start_time = Channel(Time::Instant).new
@@ -12,8 +13,10 @@ private class BatchLatencyExporter < OpenTelemetry::Exporter::BufferedBase
     start
   end
 
+  # Count only batches flushed by the latency check. The shutdown drain runs
+  # after reaping, and would otherwise hide a broken latency check.
   def handle(elements : Array(OpenTelemetry::Exporter::Elements))
-    @output.handle(elements)
+    @output.handle(elements) unless @reaped
   end
 
   def loop_and_receive
@@ -34,6 +37,44 @@ private class BatchLatencyExporter < OpenTelemetry::Exporter::BufferedBase
     else
       @now = @start_time.receive
     end
+  end
+end
+
+private class BatchSizeExporter < OpenTelemetry::Exporter::BufferedBase
+  getter batches = [] of Int32
+
+  def initialize
+    @batch_latency = 3600
+    @batch_threshold = 2
+    start
+  end
+
+  def handle(elements : Array(OpenTelemetry::Exporter::Elements))
+    batches << elements.size unless elements.empty?
+  end
+end
+
+private class BlockingExporter < OpenTelemetry::Exporter::Base
+  @release = Channel(Nil).new
+
+  def handle(elements : Array(OpenTelemetry::Exporter::Elements))
+    @release.receive
+  end
+
+  def release
+    @release.send(nil)
+  end
+end
+
+private class FailingExporter < OpenTelemetry::Exporter::Base
+  def handle(elements : Array(OpenTelemetry::Exporter::Elements))
+    raise "export failed"
+  end
+end
+
+private def finished_trace(name = "span")
+  OpenTelemetry::TraceProvider.new(exporter: nil).trace.tap do |trace|
+    trace.in_span(name) { }
   end
 end
 
@@ -104,8 +145,8 @@ describe OpenTelemetry::Exporter do
     expect_raises(NotImplementedError, /handle not implemented/) { unbuffered.handle(elements) }
     expect_raises(NotImplementedError, /handle not implemented/) { buffered.handle(elements) }
   ensure
-    unbuffered.try(&.do_reap)
-    buffered.try(&.do_reap)
+    unbuffered.try(&.shutdown)
+    buffered.try(&.shutdown)
   end
 
   it "flushes a partial batch when its elapsed time crosses a minute" do
@@ -123,7 +164,84 @@ describe OpenTelemetry::Exporter do
       traces.size.should eq 1
       traces[0]["spans"][0]["name"].should eq "latency"
     ensure
-      output.try(&.do_reap)
+      output.try(&.shutdown)
+    end
+  end
+
+  describe "#shutdown" do
+    it "flushes buffered elements in batches without waiting for the batch latency" do
+      checkout_config do
+        exporter = BatchSizeExporter.new
+        5.times { exporter.export(finished_trace) }
+
+        exporter.shutdown.should be_true
+        exporter.batches.should eq [2, 2, 1]
+
+        exporter.export(finished_trace)
+        Fiber.yield
+        exporter.batches.sum.should eq 5
+      end
+    end
+
+    it "returns false while the exporter is still busy, and true once it stops" do
+      checkout_config do
+        exporter = BlockingExporter.new
+        exporter.export(finished_trace)
+
+        exporter.shutdown(10.milliseconds).should be_false
+        exporter.release
+        exporter.shutdown(1.second).should be_true
+        exporter.shutdown(1.second).should be_true
+      end
+    end
+
+    it "wakes senders waiting on a busy exporter without raising" do
+      checkout_config do
+        exporter = BlockingExporter.new
+        exporter.export(finished_trace)
+        outcome = Channel(Exception?).new(1)
+        spawn do
+          exporter.export(finished_trace)
+          outcome.send(nil)
+        rescue ex
+          outcome.send(ex)
+        end
+        Fiber.yield
+
+        exporter.shutdown(10.milliseconds).should be_false
+        outcome.receive.should be_nil
+        exporter.release
+        exporter.shutdown(1.second).should be_true
+      end
+    end
+
+    it "logs the error, drops exports, and reports failure when the export fiber dies" do
+      checkout_config do
+        Log.capture("opentelemetry") do |logs|
+          exporter = FailingExporter.new
+          exporter.export(finished_trace)
+          exporter.export(finished_trace)
+
+          exporter.shutdown(1.second).should be_false
+          logs.check(:error, "export failed")
+        end
+      end
+    end
+
+    it "drops exports after shutdown instead of raising" do
+      checkout_config do
+        memory = IO::Memory.new
+        exporter = OpenTelemetry::Exporter.new(variant: :io, io: memory)
+
+        exporter.shutdown.should be_true
+        exporter.export(finished_trace)
+        exporter.export([finished_trace])
+        memory.size.should eq 0
+      end
+    end
+
+    it "returns true right away for an exporter that never started" do
+      OpenTelemetry::Exporter.new(:abstract).shutdown(Time::Span.zero).should be_true
     end
   end
 end

@@ -56,5 +56,11 @@ module OpenTelemetry
     def export(element : Elements)
       @exporter.export(element)
     end
+
+    # Stops the exporter after it finishes handling what was already exported
+    # to it. See `UnbufferedExporter#shutdown`.
+    def shutdown(timeout : Time::Span = 30.seconds) : Bool
+      @exporter.shutdown(timeout)
+    end
   end
 end

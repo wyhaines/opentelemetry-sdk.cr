@@ -172,6 +172,16 @@ tracer.in_span("request") do |span|
 end
 ```
 
+## Shutting Down
+
+Each exporter runs its own fiber. Call `shutdown` on a provider before the program exits, or when you are done with the provider, so that everything already exported is handled and the fiber stops:
+
+```crystal
+at_exit { OpenTelemetry.provider.shutdown }
+```
+
+`shutdown` returns `false` if the exporter is still busy after the timeout (30 seconds by default, or pass one, such as `shutdown(5.seconds)`), or if its fiber died with an error. Spans that end after shutdown are dropped. An exporter shared by several providers stops for all of them.
+
 ## Development
 
 If you want to help with development, [fork](https://github.com/wyhaines/opentelemetry-sdk.cr/fork) this repo. Do your work in a branch inside your fork, and when it is ready (and has specs), submit a PR. See [Contributing] below.

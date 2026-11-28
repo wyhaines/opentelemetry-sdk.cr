@@ -11,6 +11,11 @@ module OpenTelemetry
       @buffer : Channel(Elements) = Channel(Elements).new
       @reap_semaphore : NBChannel(Bool) = NBChannel(Bool).new
       @reaped : Bool = false
+      @lifecycle : Mutex = Mutex.new
+      @started : Bool = false
+      @shutdown : Bool = false
+      @failed : Bool = false
+      @stopped : Channel(Nil) = Channel(Nil).new
 
       def do_reap
         @reap_semaphore.send(true)
@@ -27,16 +32,62 @@ module OpenTelemetry
 
       def export(elements : Array(Elements))
         elements.each do |element|
-          @buffer.send element
+          export element
         end
       end
 
+      # Elements exported after `#shutdown`, or after the export fiber died,
+      # are dropped.
       def export(element : Elements)
+        return if @shutdown
+
         @buffer.send element
+      rescue Channel::ClosedError
       end
 
+      # Spawns the export fiber. Does nothing if it was already started, or if
+      # the exporter was shut down.
       def start
-        spawn loop_and_receive
+        @lifecycle.synchronize do
+          return if @started || @shutdown
+          @started = true
+        end
+
+        spawn do
+          loop_and_receive
+        rescue ex
+          @failed = true
+          OpenTelemetry.handle_error(ex)
+        ensure
+          # Wake any senders still waiting on a fiber that is gone.
+          @buffer.close
+          @stopped.close
+        end
+      end
+
+      # Stops the export fiber once it has handled everything already exported
+      # to it. Elements exported afterward are dropped. Returns `false` if the
+      # fiber is still running after *timeout*, or if it died with an error;
+      # calling it again waits again.
+      def shutdown(timeout : Time::Span = 30.seconds) : Bool
+        started = @lifecycle.synchronize do
+          unless @shutdown
+            @shutdown = true
+            # Close before reaping, so the fiber's last drain sees every
+            # element that was accepted.
+            @buffer.close
+            do_reap
+          end
+          @started
+        end
+        return true unless started
+
+        select
+        when @stopped.receive?
+          !@failed
+        when timeout(timeout)
+          false
+        end
       end
 
       def reaped?
@@ -53,7 +104,7 @@ module OpenTelemetry
             handle element
           end
 
-          break if reaped?
+          break if reaped? || @buffer.closed?
           sleep(Time::Span.new(nanoseconds: 1))
         end
       end

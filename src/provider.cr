@@ -143,5 +143,25 @@ module OpenTelemetry
         cfg.id_generator = val
       end
     end
+
+    # Shuts down this provider's exporter. Everything exported before the call
+    # is handled first, and anything that ends afterward is dropped. Returns
+    # `false` if the exporter is still busy after *timeout*. Calling it again
+    # is safe.
+    #
+    # The exporter may be shared, such as with traces created from this
+    # provider, or with another provider it was assigned to. Shutting it down
+    # stops exporting for all of them.
+    #
+    # ```
+    # at_exit { OpenTelemetry.provider.shutdown }
+    # ```
+    def shutdown(timeout : Time::Span = 30.seconds) : Bool
+      if exporter = @config.exporter
+        exporter.shutdown(timeout)
+      else
+        true
+      end
+    end
   end
 end
