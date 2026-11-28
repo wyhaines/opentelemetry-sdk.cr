@@ -1,4 +1,0 @@
-Lint/DuplicateMethodSignature:
-  Excluded:
-    # The duplicate Context.with overloads are tracked for separate work.
-    - src/context.cr

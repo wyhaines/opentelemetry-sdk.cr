@@ -37,20 +37,14 @@ module OpenTelemetry
 
     # Restores the previous Context associated with the current Fiber.
     # The supplied token is used to check if the call to detach is balanced
-    # with a corresponding attach call. A warning is logged if the
-    # calls are unbalanced.
+    # with a corresponding attach call.
     def self.detach(token)
-      ctxt = stack
-      calls_matched = (token == ctxt.object_id)
-      # OpenTelemetry.handle_error(exception: DetachError.new("calls to detach should match corresponding calls to attach.")) unless calls_matched
-
-      ctxt.pop
-      calls_matched
+      context = stack.pop?
+      context ? context.object_id == token : false
     end
 
     def self.attach(context : Context, &)
-      token = context.object_id
-      stack << context
+      token = attach(context)
       yield context
     ensure
       detach(token)
@@ -66,43 +60,25 @@ module OpenTelemetry
       attach(context) { |ctx| yield ctx }
     end
 
-    def self.with(entries, &)
-      self.with(Context.new(entries)) { |ctx| yield ctx }
-    end
-
-    # Execute a block in a new context with key set to value. Restores the
-    # previous context after the block executes.
+    # Executes a block with key set to value in a copy of the current context.
     def self.with(key, value, &)
-      ctx = current[key] = value
-      token = attach(ctx)
-      yield ctx, value
-    ensure
-      detach(token)
+      context = Context.new(current.entries)
+      context[entry_key(key)] = value.to_s
+      attach(context) { |ctx| yield ctx, value }
     end
 
-    def self.with(key, value, &)
-      self.with(key, value) { |ctx, val| yield ctx, val }
-    end
-
-    # Execute a block in a new context where its values are merged with the
-    # incoming values. Restores the previous context after the block executes.
-
-    # @param [String] key The lookup key
-    # @param [Hash] values Will be merged with values of the current context
-    #  and returned in a new context
-    # @param [Callable] Block to execute in a new context
-    # @yield [context, values] Yields the newly created context and values
-    #   to the block
+    # Executes a block with values merged into a copy of the current context.
     def self.with(values, &)
-      ctx = current.dup.merge(values)
-      token = attach(ctx)
-      yield ctx, values
-    ensure
-      detach(token)
+      context = Context.new(current.entries)
+      values.each do |key, value|
+        context[entry_key(key)] = value.to_s
+      end
+      attach(context) { |ctx| yield ctx, values }
     end
 
-    def self.with(key, values, &)
-      self.with(key, values) { |ctx, val| yield ctx, val }
+    # A `Key` is stored under its name, so `Key#get` can find it.
+    private def self.entry_key(key) : String
+      key.is_a?(Key) ? key.name : key.to_s
     end
 
     def self.[](key)
