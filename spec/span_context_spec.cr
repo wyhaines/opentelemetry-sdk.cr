@@ -31,6 +31,34 @@ describe OpenTelemetry::SpanContext do
     context.trace_flags.should eq trace_flags
   end
 
+  it "builds a context without a block" do
+    context = OpenTelemetry::SpanContext.build
+    context.trace_id.should eq Bytes.new(16, 0)
+    context.span_id.should_not eq Bytes.new(8, 0)
+    context.trace_flags.should eq OpenTelemetry::TraceFlags::None
+  end
+
+  it "builds a child context with and without a configuration block" do
+    parent = OpenTelemetry::SpanContext.build do |cfg|
+      cfg.trace_id = OpenTelemetry::IdGenerator.trace_id
+      cfg.trace_flags = OpenTelemetry::TraceFlags::Sampled
+      cfg.trace_state = {"key" => "value"}
+      cfg.remote = true
+    end
+
+    child = OpenTelemetry::SpanContext.build(parent)
+    child.trace_id.should eq parent.trace_id
+    child.parent_id.should eq parent.span_id
+    child.span_id.should_not eq parent.span_id
+    child.trace_flags.should eq parent.trace_flags
+    child.trace_state.should eq parent.trace_state
+    child.remote?.should be_true
+
+    local_child = OpenTelemetry::SpanContext.build(parent, &.remote=(false))
+    local_child.parent_id.should eq parent.span_id
+    local_child.remote?.should be_false
+  end
+
   it "can create a SpanContext using the block syntax" do
     trace_id = OpenTelemetry::IdGenerator.trace_id
     span_id = OpenTelemetry::IdGenerator.span_id

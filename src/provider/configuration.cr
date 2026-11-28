@@ -17,7 +17,7 @@ module OpenTelemetry
         @schema_url : String = "",
         @exporter : Exporter? = nil,
         @sampler : Sampler = Sampler::AlwaysOn.new,
-        id_generator : IdGenerator = IdGenerator.new("unique"),
+        @id_generator : IdGenerator = IdGenerator.new("unique"),
       )
       end
 

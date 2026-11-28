@@ -32,7 +32,11 @@ module OpenTelemetry
     end
 
     def self.validate_id(id : Slice)
-      !!MATCH.match id
+      validate_id(id.to_unsafe_bytes)
+    end
+
+    def self.validate_id(id : String)
+      id.bytesize == 16 && id != "0000000000000000" && MATCH.matches?(id)
     end
 
     def self.build(name = "", &)
@@ -63,10 +67,6 @@ module OpenTelemetry
 
     def get_attribute(key)
       attributes[key]
-    end
-
-    def add_event(name)
-      events << Event.new(name: name)
     end
 
     def add_event(name = "", &)

@@ -107,21 +107,6 @@ module OpenTelemetry
     end
   end
 
-  # Return the global `TracerProvider` instance.
-  def self.trace_provider
-    provider
-  end
-
-  # Alias. The spec uses `TracerProvider`s, which manage `Tracer`s,
-  # but which have internal methods and entities like `trace_id` and `TraceState`
-  # and `TraceFlags`. Then this library was initially written, I opted for uniformly
-  # consistent naming, but that violates the spec. Future versions will move towards
-  # deprecating the uniform naming, in places where that naming violates the spec.
-  # This is here to start preparing for that transition.
-  def self.tracer_provider
-    trace_provider
-  end
-
   # Configure and return a new `TracerProvider` instance, using the provided block.
   # The configured `TracerProvider` will have the configuration from the global instance
   # merged with it, which means that given no additional configuration, the newly
@@ -144,7 +129,8 @@ module OpenTelemetry
     trace_provider(&block)
   end
 
-  # Configure and return a new `TracerProvider` instance, using the method arguments.
+  # Return the current `TracerProvider` when called without settings.
+  # Otherwise, configure and return a new provider using the method arguments.
   # The configured `TracerProvider` will have the configuration from the global instance
   # merged with it, which means that given no additional configuration, the newly
   # provided `TracerProvider` will have the same configuration as the global `TracerProvider`

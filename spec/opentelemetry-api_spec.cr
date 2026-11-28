@@ -45,6 +45,26 @@ describe OpenTelemetry do
     tp3.should eq tp4
   end
 
+  it "returns the current provider through either name when no settings are supplied" do
+    current = OpenTelemetry.provider
+    OpenTelemetry.trace_provider.should eq current
+    OpenTelemetry.tracer_provider.should eq current
+
+    updated = OpenTelemetry.tracer_provider(service_name: "from-alias")
+    updated.service_name.should eq "from-alias"
+    updated.should_not eq current
+    OpenTelemetry.trace_provider.should eq updated
+    OpenTelemetry.tracer_provider.should eq updated
+
+    updated = OpenTelemetry.tracer_provider do |cfg|
+      cfg.service_name = "alias-block"
+    end
+    updated.service_name.should eq "alias-block"
+    OpenTelemetry.tracer_provider.should eq updated
+  ensure
+    OpenTelemetry.provider = current if current
+  end
+
   it "can create a trace via a block passed to the class method" do
     trace = OpenTelemetry.trace_provider do |trace_setup|
       trace_setup.service_name = "my_app_or_library"

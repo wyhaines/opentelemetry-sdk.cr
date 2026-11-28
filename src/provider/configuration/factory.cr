@@ -106,22 +106,13 @@ module OpenTelemetry
           )
         end
 
-        def self.build(new_config : Configuration, &block : Factory ->) : Configuration
-          build(
-            service_name: new_config.service_name,
-            service_version: new_config.service_version,
-            schema_url: new_config.schema_url,
-            exporter: new_config.exporter,
-            sampler: new_config.sampler,
-            id_generator: new_config.id_generator
-          ) do |instance|
-            block.call(instance)
-          end
+        # :nodoc:
+        def self.unknown_service
+          "unknown_service:#{Path[Process.executable_path.to_s].basename}"
         end
 
-        @[AlwaysInline]
-        private def self.unknown_service
-          "unknown_service:#{Path[Process.executable_path.to_s].basename}"
+        def self.build(new_config : Configuration, &block : Factory ->) : Configuration
+          build(configuration: new_config, &block)
         end
 
         def self.build(configuration, &)
@@ -136,12 +127,12 @@ module OpenTelemetry
         end
 
         def self.build(
-          service_name = unknown_service,
-          service_version = "",
-          schema_url = "",
-          exporter = Exporter.new(:null),
-          sampler = Sampler::AlwaysOn.new,
-          id_generator = IdGenerator.new("unique"),
+          service_name : String = unknown_service,
+          service_version : String = "",
+          schema_url : String = "",
+          exporter : Exporter? = Exporter.new(:null),
+          sampler : Sampler = Sampler::AlwaysOn.new,
+          id_generator : IdGenerator = IdGenerator.new("unique"),
           &
         )
           instance = Factory.new(
@@ -156,12 +147,12 @@ module OpenTelemetry
         end
 
         def self.build(
-          service_name = unknown_service,
-          service_version = "",
-          schema_url = "",
-          exporter = Exporter.new(:null),
-          sampler = Sampler::AlwaysOn.new,
-          id_generator = IdGenerator.new("unique"),
+          service_name : String = unknown_service,
+          service_version : String = "",
+          schema_url : String = "",
+          exporter : Exporter? = Exporter.new(:null),
+          sampler : Sampler = Sampler::AlwaysOn.new,
+          id_generator : IdGenerator = IdGenerator.new("unique"),
         )
           instance = Factory.new(
             service_name: service_name,

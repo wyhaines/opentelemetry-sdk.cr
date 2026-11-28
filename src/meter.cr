@@ -8,7 +8,7 @@ module OpenTelemetry
     property service_version : String = ""
     property schema_url : String = ""
     property exporter : Exporter? = nil
-    getter provider : MeterProvider = MeterProvider.new
+    getter provider : MeterProvider
     @instrumentation_library = {} of String => Instruments
     @exported : Bool = false
     @lock : Mutex = Mutex.new
@@ -20,12 +20,12 @@ module OpenTelemetry
       exporter = nil,
       provider = nil,
     )
-      self.provider = provider if provider
+      @provider = provider || MeterProvider.new
       self.service_name = service_name if service_name
       self.service_version = service_version if service_version
       self.schema_url = schema_url if schema_url
       self.exporter = exporter if exporter
-      self.trace_id = @provider.id_generator.trace_id
+      self.merge_configuration_from_provider = provider if provider
     end
 
     def provider=(val)

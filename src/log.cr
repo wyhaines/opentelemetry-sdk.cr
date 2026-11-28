@@ -59,6 +59,7 @@ module OpenTelemetry
     property attributes : Hash(String, AnyAttribute) = {} of String => AnyAttribute
     property dropped_attribute_count : UInt32 = 0
 
+    @provider : LogProvider? = nil
     @body : AnyValue? = nil
     @exported : Bool = false
     @lock : Mutex = Mutex.new

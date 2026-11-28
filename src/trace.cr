@@ -52,7 +52,7 @@ module OpenTelemetry
     end
 
     # Take a slice of UInt8 (`Bytes`) and determine if it is a valid trace_id.
-    def self.validate_id(id : Slice(Uint8))
+    def self.validate_id(id : Slice(UInt8))
       validate_id(id.hexstring)
     end
 

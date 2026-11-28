@@ -73,6 +73,10 @@ module OpenTelemetry
       @trace_state[val] = val2
     end
 
+    def self.build(inherited_context : SpanContext? = nil)
+      build(inherited_context) { |_| }
+    end
+
     def self.build(inherited_context : SpanContext? = nil, &)
       if inherited_context
         config = Config.new(inherited_context)

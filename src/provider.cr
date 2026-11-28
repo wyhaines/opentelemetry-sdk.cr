@@ -9,10 +9,6 @@ module OpenTelemetry
     getter config : Configuration
     @id_generator_instance : API::AbstractIdGenerator::AbstractBase?
 
-    def initialize
-      @config = Configuration::Factory.build
-    end
-
     def initialize(&block : Configuration::Factory ->)
       @config = Configuration::Factory.build do |config_block|
         block.call(config_block)
@@ -26,20 +22,20 @@ module OpenTelemetry
     end
 
     def initialize(
-      service_name : String = "",
+      service_name : String = Configuration::Factory.unknown_service,
       service_version : String = "",
       schema_url : String = "",
-      exporter : Exporter? = nil,
+      exporter : Exporter? = Exporter.new(:null),
       sampler : Sampler = Sampler::AlwaysOn.new,
-      id_generator = "unique",
+      id_generator : String | IdGenerator = "unique",
     )
-      @config = Configuration.new(
+      @config = Configuration::Factory.build(
         service_name: service_name,
         service_version: service_version,
         schema_url: schema_url,
         exporter: exporter,
         sampler: sampler,
-        id_generator: id_generator)
+        id_generator: id_generator.is_a?(IdGenerator) ? id_generator : IdGenerator.new(id_generator))
     end
 
     def configure!(new_config)
@@ -62,7 +58,10 @@ module OpenTelemetry
     end
 
     private def merge_service_name(config, secondary_config)
-      config.service_name = secondary_config.service_name if config.service_name.empty? || config.service_name =~ /service_[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}/
+      if config.service_name.empty? || config.service_name == Configuration::Factory.unknown_service ||
+         config.service_name =~ /service_[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}/
+        config.service_name = secondary_config.service_name
+      end
     end
 
     private def merge_service_version(config, secondary_config)

@@ -5,7 +5,7 @@ module OpenTelemetry
         carrier[key]?.to_s
       end
 
-      def keys(carrier)
+      def self.keys(carrier)
         carrier.keys
       end
     end

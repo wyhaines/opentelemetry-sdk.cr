@@ -5,6 +5,6 @@ class Fiber
 
   # This permits Fiber instances to be sorted.
   def <=>(other)
-    object_id <=> val.object_id
+    object_id <=> other.object_id
   end
 end

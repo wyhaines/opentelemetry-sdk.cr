@@ -10,13 +10,32 @@ module HTTP
     content_type = headers["Content-Type"]?
     return unless content_type
 
-    mime_type = MIME::MediaType.parse?(content_type.split(",")[0])
+    mime_type = MIME::MediaType.parse?(first_content_type(content_type))
     return unless mime_type
 
     charset = mime_type["charset"]?
     return if !charset || charset == "utf-8"
 
     body.set_encoding(charset, invalid: :skip)
+  end
+
+  # Repeated Content-Type headers arrive joined with commas. Returns the first
+  # value, ignoring commas inside quoted parameter values.
+  private def self.first_content_type(content_type : String) : String
+    quoted = false
+    escaped = false
+    content_type.each_char_with_index do |char, index|
+      if escaped
+        escaped = false
+      elsif quoted && char == '\\'
+        escaped = true
+      elsif char == '"'
+        quoted = !quoted
+      elsif char == ',' && !quoted
+        return content_type[0, index]
+      end
+    end
+    content_type
   end
 end
 

@@ -1,12 +1,51 @@
 require "./spec_helper"
 
 describe OpenTelemetry::TraceProvider do
-  it "validates the default configuration from the Factory" do
-    config = OpenTelemetry::TracerProvider::Configuration::Factory.build
-    if exporter = config.exporter.try(&.exporter)
-      exporter.should be_a OpenTelemetry::Exporter::Null
+  it "uses factory defaults when constructed without arguments" do
+    checkout_config do
+      provider = OpenTelemetry::TraceProvider.new
+      provider.exporter.try(&.exporter).should be_a OpenTelemetry::Exporter::Null
+      provider.service_name.should eq "unknown_service:#{Path[Process.executable_path.to_s].basename}"
     end
-    config.service_name.should eq "unknown_service:crystal-run-spec.tmp"
+  end
+
+  it "applies environment overrides to all provider construction forms" do
+    checkout_config do
+      ENV["OTEL_SERVICE_NAME"] = "from-env"
+      ENV["OTEL_SERVICE_VERSION"] = "2.0"
+      ENV["OTEL_SCHEMA_URL"] = "https://example.com/env"
+      ENV["OTEL_TRACES_EXPORTER"] = "null"
+      ENV["OTEL_TRACES_SAMPLER"] = "alwaysoff"
+
+      default_provider = OpenTelemetry::TraceProvider.new
+      explicit_provider = OpenTelemetry::TraceProvider.new(
+        service_name: "explicit",
+        service_version: "1.0",
+        schema_url: "https://example.com/code",
+        exporter: OpenTelemetry::Exporter.new(:abstract),
+        sampler: OpenTelemetry::Sampler::AlwaysOn.new,
+        id_generator: "random")
+      block_provider = OpenTelemetry::TraceProvider.new do |cfg|
+        cfg.service_name = "block"
+      end
+      copy_provider = OpenTelemetry::TraceProvider.new(explicit_provider.config) do |cfg|
+        cfg.service_name = "copy block"
+        cfg.id_generator = OpenTelemetry::IdGenerator.new("random")
+      end
+
+      {default_provider, explicit_provider, block_provider, copy_provider}.each do |provider|
+        provider.service_name.should eq "from-env"
+        provider.service_version.should eq "2.0"
+        provider.schema_url.should eq "https://example.com/env"
+        provider.exporter.try(&.exporter).should be_a OpenTelemetry::Exporter::Null
+        provider.sampler.should be_a OpenTelemetry::Sampler::AlwaysOff
+      end
+      explicit_provider.id_generator.generator.should be_a OpenTelemetry::IdGenerator::Random
+      copy_provider.id_generator.generator.should be_a OpenTelemetry::IdGenerator::Random
+
+      generator = OpenTelemetry::IdGenerator.new("random")
+      OpenTelemetry::TraceProvider.new(id_generator: generator).id_generator.should eq generator
+    end
   end
 
   it "can return individual provider instances" do

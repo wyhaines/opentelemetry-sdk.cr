@@ -35,6 +35,14 @@ describe OpenTelemetry::Trace, tags: ["Tracer"] do
     end
   end
 
+  it "validates trace IDs as bytes or hex strings" do
+    hex_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+    OpenTelemetry::Trace.validate_id(hex_id).should be_true
+    OpenTelemetry::Trace.validate_id(hex_id.hexbytes).should be_true
+    OpenTelemetry::Trace.validate_id("invalid").should be_false
+    OpenTelemetry::Trace.validate_id(Bytes.new(15, 1)).should be_false
+  end
+
   it "has an id" do
     checkout_config do
       provider = OpenTelemetry::TraceProvider.new(

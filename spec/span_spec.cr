@@ -2,6 +2,34 @@ require "./spec_helper"
 require "json"
 
 describe OpenTelemetry::Span, tags: ["Span"] do
+  it "validates span IDs as strings and slices" do
+    hex_id = "00f067aa0ba902b7"
+    OpenTelemetry::Span.validate_id(hex_id).should be_true
+    OpenTelemetry::Span.validate_id(hex_id.hexbytes).should be_true
+    OpenTelemetry::Span.validate_id(Slice(Int8).new(8, 1)).should be_true
+    OpenTelemetry::Span.validate_id("x" + hex_id).should be_false
+    OpenTelemetry::Span.validate_id("00f067aa0ba902bg").should be_false
+    OpenTelemetry::Span.validate_id(Bytes.new(8, 0)).should be_false
+    OpenTelemetry::Span.validate_id(Bytes.new(7, 1)).should be_false
+  end
+
+  it "adds events by name, with attributes, and with a block" do
+    span = OpenTelemetry::Span.new.as(OpenTelemetry::API::AbstractSpan)
+    span.add_event("name only")
+    span.add_event("with attributes", {"key" => OpenTelemetry::AnyAttribute.new(key: "key", value: "value")})
+    span.add_event("with block") do |event|
+      event["key"] = "block"
+    end
+
+    plain, attributed, configured = span.events
+    plain.name.should eq "name only"
+    plain.attributes.should be_empty
+    attributed.name.should eq "with attributes"
+    attributed.attributes["key"].value.should eq "value"
+    configured.name.should eq "with block"
+    configured.attributes["key"].value.should eq "block"
+  end
+
   it "can create a span and set/get attributes on that span" do
     checkout_config do
       span = OpenTelemetry::Span.new
