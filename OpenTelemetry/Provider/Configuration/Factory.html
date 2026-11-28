@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../../../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::Provider::Configuration::Factory - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::Provider::Configuration::Factory - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../../../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../../../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../../../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,12 +1066,16 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">class</span> OpenTelemetry::<wbr>Provider::<wbr>Configuration::<wbr>Factory
+  <span class="kind">
+    class
+  </span> OpenTelemetry::<wbr>Provider::<wbr>Configuration::<wbr>Factory
 
 </h1>
 
 
   <ul class="superclass-hierarchy"><li class="superclass"><a href="../../../OpenTelemetry/Provider/Configuration/Factory.html">OpenTelemetry::Provider::Configuration::Factory</a></li><li class="superclass">Reference</li><li class="superclass">Object</li></ul>
+
+
 
 
 
@@ -1113,6 +1112,7 @@
 
 
 
+  
   <h2>
     <a id="constructors" class="anchor" href="#constructors">
   <svg class="octicon-link" aria-hidden="true">
@@ -1136,7 +1136,7 @@
   </ul>
 
 
-
+  
   <h2>
     <a id="class-method-summary" class="anchor" href="#class-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1153,21 +1153,31 @@
       </li>
     
       <li class="entry-summary">
-        <a href="#build%28service_name%3Dunknown_service%2Cservice_version%3D%22%22%2Cschema_url%3D%22%22%2Cexporter%3DExporter.new%28%3Anull%29%2Csampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3DIdGenerator.new%28%22unique%22%29%2C%26%29-class-method" class="signature"><strong>.build</strong>(service_name = unknown_service, service_version = <span class="s">&quot;&quot;</span>, schema_url = <span class="s">&quot;&quot;</span>, exporter = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>), &)</a>
+        <a href="#build%28service_name%3AString%3Dunknown_service%2Cservice_version%3AString%3D%22%22%2Cschema_url%3AString%3D%22%22%2Cexporter%3AExporter%7CNil%3DExporter.new%28%3Anull%29%2Csampler%3ASampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3AIdGenerator%3DIdGenerator.new%28%22unique%22%29%2C%26%29-class-method" class="signature"><strong>.build</strong>(service_name : String = unknown_service, service_version : String = <span class="s">&quot;&quot;</span>, schema_url : String = <span class="s">&quot;&quot;</span>, exporter : Exporter | Nil = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler : Sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator : IdGenerator = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>), &)</a>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#build%28service_name%3Dunknown_service%2Cservice_version%3D%22%22%2Cschema_url%3D%22%22%2Cexporter%3DExporter.new%28%3Anull%29%2Csampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3DIdGenerator.new%28%22unique%22%29%29-class-method" class="signature"><strong>.build</strong>(service_name = unknown_service, service_version = <span class="s">&quot;&quot;</span>, schema_url = <span class="s">&quot;&quot;</span>, exporter = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>))</a>
+        <a href="#build%28configuration%2C%26%29-class-method" class="signature"><strong>.build</strong>(configuration, &)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#build%28service_name%3AString%3Dunknown_service%2Cservice_version%3AString%3D%22%22%2Cschema_url%3AString%3D%22%22%2Cexporter%3AExporter%7CNil%3DExporter.new%28%3Anull%29%2Csampler%3ASampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3AIdGenerator%3DIdGenerator.new%28%22unique%22%29%29-class-method" class="signature"><strong>.build</strong>(service_name : String = unknown_service, service_version : String = <span class="s">&quot;&quot;</span>, schema_url : String = <span class="s">&quot;&quot;</span>, exporter : Exporter | Nil = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler : Sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator : IdGenerator = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>))</a>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#build%28configuration%29-class-method" class="signature"><strong>.build</strong>(configuration)</a>
         
       </li>
     
   </ul>
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1242,37 +1252,37 @@
 
 
 
-<div class="methods-inherited">
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
   
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-</div>
-
-
   <h2>
     <a id="constructor-detail" class="anchor" href="#constructor-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1312,7 +1322,7 @@
   
 
 
-
+  
   <h2>
     <a id="class-method-detail" class="anchor" href="#class-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1336,12 +1346,12 @@
       </div>
     </div>
   
-    <div class="entry-detail" id="build(service_name=unknown_service,service_version=&quot;&quot;,schema_url=&quot;&quot;,exporter=Exporter.new(:null),sampler=Sampler::AlwaysOn.new,id_generator=IdGenerator.new(&quot;unique&quot;),&amp;)-class-method">
+    <div class="entry-detail" id="build(service_name:String=unknown_service,service_version:String=&quot;&quot;,schema_url:String=&quot;&quot;,exporter:Exporter|Nil=Exporter.new(:null),sampler:Sampler=Sampler::AlwaysOn.new,id_generator:IdGenerator=IdGenerator.new(&quot;unique&quot;),&amp;)-class-method">
       <div class="signature">
         
-        def self.<strong>build</strong>(service_name = unknown_service, service_version = <span class="s">&quot;&quot;</span>, schema_url = <span class="s">&quot;&quot;</span>, exporter = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>), &)
+        def self.<strong>build</strong>(service_name : <a href="../../../String.html">String</a> = unknown_service, service_version : <a href="../../../String.html">String</a> = <span class="s">&quot;&quot;</span>, schema_url : <a href="../../../String.html">String</a> = <span class="s">&quot;&quot;</span>, exporter : <a href="../../../OpenTelemetry/Exporter.html">Exporter</a> | Nil = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler : <a href="../../../OpenTelemetry/Sampler.html">Sampler</a> = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator : <a href="../../../OpenTelemetry/IdGenerator.html">IdGenerator</a> = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>), &)
 
-        <a class="method-permalink" href="#build%28service_name%3Dunknown_service%2Cservice_version%3D%22%22%2Cschema_url%3D%22%22%2Cexporter%3DExporter.new%28%3Anull%29%2Csampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3DIdGenerator.new%28%22unique%22%29%2C%26%29-class-method">#</a>
+        <a class="method-permalink" href="#build%28service_name%3AString%3Dunknown_service%2Cservice_version%3AString%3D%22%22%2Cschema_url%3AString%3D%22%22%2Cexporter%3AExporter%7CNil%3DExporter.new%28%3Anull%29%2Csampler%3ASampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3AIdGenerator%3DIdGenerator.new%28%22unique%22%29%2C%26%29-class-method">#</a>
       </div>
       
       <br/>
@@ -1350,12 +1360,40 @@
       </div>
     </div>
   
-    <div class="entry-detail" id="build(service_name=unknown_service,service_version=&quot;&quot;,schema_url=&quot;&quot;,exporter=Exporter.new(:null),sampler=Sampler::AlwaysOn.new,id_generator=IdGenerator.new(&quot;unique&quot;))-class-method">
+    <div class="entry-detail" id="build(configuration,&amp;)-class-method">
       <div class="signature">
         
-        def self.<strong>build</strong>(service_name = unknown_service, service_version = <span class="s">&quot;&quot;</span>, schema_url = <span class="s">&quot;&quot;</span>, exporter = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>))
+        def self.<strong>build</strong>(configuration, &)
 
-        <a class="method-permalink" href="#build%28service_name%3Dunknown_service%2Cservice_version%3D%22%22%2Cschema_url%3D%22%22%2Cexporter%3DExporter.new%28%3Anull%29%2Csampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3DIdGenerator.new%28%22unique%22%29%29-class-method">#</a>
+        <a class="method-permalink" href="#build%28configuration%2C%26%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="build(service_name:String=unknown_service,service_version:String=&quot;&quot;,schema_url:String=&quot;&quot;,exporter:Exporter|Nil=Exporter.new(:null),sampler:Sampler=Sampler::AlwaysOn.new,id_generator:IdGenerator=IdGenerator.new(&quot;unique&quot;))-class-method">
+      <div class="signature">
+        
+        def self.<strong>build</strong>(service_name : <a href="../../../String.html">String</a> = unknown_service, service_version : <a href="../../../String.html">String</a> = <span class="s">&quot;&quot;</span>, schema_url : <a href="../../../String.html">String</a> = <span class="s">&quot;&quot;</span>, exporter : <a href="../../../OpenTelemetry/Exporter.html">Exporter</a> | Nil = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler : <a href="../../../OpenTelemetry/Sampler.html">Sampler</a> = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator : <a href="../../../OpenTelemetry/IdGenerator.html">IdGenerator</a> = <span class="t">IdGenerator</span>.new(<span class="s">&quot;unique&quot;</span>))
+
+        <a class="method-permalink" href="#build%28service_name%3AString%3Dunknown_service%2Cservice_version%3AString%3D%22%22%2Cschema_url%3AString%3D%22%22%2Cexporter%3AExporter%7CNil%3DExporter.new%28%3Anull%29%2Csampler%3ASampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3AIdGenerator%3DIdGenerator.new%28%22unique%22%29%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="build(configuration)-class-method">
+      <div class="signature">
+        
+        def self.<strong>build</strong>(configuration)
+
+        <a class="method-permalink" href="#build%28configuration%29-class-method">#</a>
       </div>
       
       <br/>
@@ -1366,9 +1404,9 @@
   
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1546,6 +1584,7 @@
       </div>
     </div>
   
+
 
 
 </div>

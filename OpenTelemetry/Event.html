@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::Event - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::Event - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,12 +1066,16 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">class</span> OpenTelemetry::<wbr>Event
+  <span class="kind">
+    class
+  </span> OpenTelemetry::<wbr>Event
 
 </h1>
 
 
   <ul class="superclass-hierarchy"><li class="superclass"><a href="../OpenTelemetry/Event.html">OpenTelemetry::Event</a></li><li class="superclass">OpenTelemetry::API::AbstractEvent</li><li class="superclass">Reference</li><li class="superclass">Object</li></ul>
+
+
 
 
 
@@ -1113,6 +1112,7 @@
 
 
 
+  
   <h2>
     <a id="constructors" class="anchor" href="#constructors">
   <svg class="octicon-link" aria-hidden="true">
@@ -1146,11 +1146,11 @@
   </ul>
 
 
+  
 
+  
 
-
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1217,12 +1217,14 @@
       </li>
     
       <li class="entry-summary">
-        <a href="#timestamp%3ATime%3A%3ASpan-instance-method" class="signature"><strong>#timestamp</strong> : Time::Span</a>
+        <a href="#timestamp%3ATime%3A%3AInstant-instance-method" class="signature"><strong>#timestamp</strong> : Time::Instant</a>
+        
+          <div class="summary"><p>Monotonic event timestamp, initialized with <code>Time.instant</code>.</p></div>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#timestamp%3D%28timestamp%3ATime%3A%3ASpan%29-instance-method" class="signature"><strong>#timestamp=</strong>(timestamp : Time::Span)</a>
+        <a href="#timestamp%3D%28timestamp%3ATime%3A%3AInstant%29-instance-method" class="signature"><strong>#timestamp=</strong>(timestamp : Time::Instant)</a>
         
       </li>
     
@@ -1255,50 +1257,50 @@
 
 
 
-<div class="methods-inherited">
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
   
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-</div>
-
-
   <h2>
     <a id="constructor-detail" class="anchor" href="#constructor-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1366,11 +1368,11 @@
   
 
 
+  
 
+  
 
-
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1534,13 +1536,22 @@
       </div>
     </div>
   
-    <div class="entry-detail" id="timestamp:Time::Span-instance-method">
+    <div class="entry-detail" id="timestamp:Time::Instant-instance-method">
       <div class="signature">
         
-        def <strong>timestamp</strong> : Time::Span
+        def <strong>timestamp</strong> : Time::Instant
 
-        <a class="method-permalink" href="#timestamp%3ATime%3A%3ASpan-instance-method">#</a>
+        <a class="method-permalink" href="#timestamp%3ATime%3A%3AInstant-instance-method">#</a>
       </div>
+      
+        <div class="doc">
+          
+            <div class="doc-inherited">
+              Description copied from class OpenTelemetry::API::AbstractEvent
+            </div>
+          
+          <p>Monotonic event timestamp, initialized with <code>Time.instant</code>.</p>
+        </div>
       
       <br/>
       <div>
@@ -1548,12 +1559,12 @@
       </div>
     </div>
   
-    <div class="entry-detail" id="timestamp=(timestamp:Time::Span)-instance-method">
+    <div class="entry-detail" id="timestamp=(timestamp:Time::Instant)-instance-method">
       <div class="signature">
         
-        def <strong>timestamp=</strong>(timestamp : Time::Span)
+        def <strong>timestamp=</strong>(timestamp : Time::Instant)
 
-        <a class="method-permalink" href="#timestamp%3D%28timestamp%3ATime%3A%3ASpan%29-instance-method">#</a>
+        <a class="method-permalink" href="#timestamp%3D%28timestamp%3ATime%3A%3AInstant%29-instance-method">#</a>
       </div>
       
       <br/>
@@ -1632,6 +1643,7 @@
       </div>
     </div>
   
+
 
 
 </div>

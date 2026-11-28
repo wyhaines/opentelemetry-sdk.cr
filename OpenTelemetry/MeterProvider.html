@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::MeterProvider - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::MeterProvider - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,7 +1066,9 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">class</span> OpenTelemetry::<wbr>MeterProvider
+  <span class="kind">
+    class
+  </span> OpenTelemetry::<wbr>MeterProvider
 
 </h1>
 
@@ -1105,6 +1102,8 @@
 
 
 
+
+
   <h2>
     <a id="defined-in" class="anchor" href="#defined-in">
   <svg class="octicon-link" aria-hidden="true">
@@ -1124,12 +1123,13 @@
 
 
 
+  
 
+  
 
+  
 
-
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1141,7 +1141,7 @@
   <ul class="list-summary">
     
       <li class="entry-summary">
-        <a href="#meter%28service_name%3Dnil%2Cservice_version%3Dnil%2Cschema_url%3Dnil%2Cexporter%3Dnil%2Cinterval%3Dnil%29-instance-method" class="signature"><strong>#meter</strong>(service_name = <span class="n">nil</span>, service_version = <span class="n">nil</span>, schema_url = <span class="n">nil</span>, exporter = <span class="n">nil</span>, interval = <span class="n">nil</span>)</a>
+        <a href="#meter%28service_name%3Dnil%2Cservice_version%3Dnil%2Cschema_url%3Dnil%2Cexporter%3Dnil%29-instance-method" class="signature"><strong>#meter</strong>(service_name = <span class="n">nil</span>, service_version = <span class="n">nil</span>, schema_url = <span class="n">nil</span>, exporter = <span class="n">nil</span>)</a>
         
       </li>
     
@@ -1154,9 +1154,9 @@
 
 
 
-<div class="methods-inherited">
-  
+  <div class="methods-inherited">
     
+      
 
   <h3>Instance methods inherited from class <code><a href="../OpenTelemetry/Provider.html">OpenTelemetry::Provider</a></code></h3>
   
@@ -1233,65 +1233,70 @@
   
     <a href="../OpenTelemetry/Provider.html#service_version%3D%28val%29-instance-method" class="tooltip">
       <span>service_version=(val)</span>
-    service_version=</a>
+    service_version=</a>, 
+    
+  
+    <a href="../OpenTelemetry/Provider.html#shutdown%28timeout%3ATime%3A%3ASpan%3D30.seconds%29%3ABool-instance-method" class="tooltip">
+      <span>shutdown(timeout : Time::Span = <span class="n">30</span>.seconds) : Bool</span>
+    shutdown</a>
     
   
 
 
-    
+      
 
   <h3>Constructor methods inherited from class <code><a href="../OpenTelemetry/Provider.html">OpenTelemetry::Provider</a></code></h3>
   
   
-    <a href="../OpenTelemetry/Provider.html#new%28service_name%3AString%3D%22%22%2Cservice_version%3AString%3D%22%22%2Cschema_url%3AString%3D%22%22%2Cexporter%3AExporter%7CNil%3Dnil%2Csampler%3ASampler%3DSampler%3A%3AAlwaysOn.new%2Cid_generator%3D%22unique%22%29-class-method" class="tooltip">
-      <span>new(service_name : String = <span class="s">&quot;&quot;</span>, service_version : String = <span class="s">&quot;&quot;</span>, schema_url : String = <span class="s">&quot;&quot;</span>, exporter : Exporter | Nil = <span class="n">nil</span>, sampler : Sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator = <span class="s">&quot;unique&quot;</span>)<br/>new(config, &block : Configuration::Factory -> )<br/>new(&block : Configuration::Factory -> )</span>
+    <a href="../OpenTelemetry/Provider.html#new%28config%2C%26block%3AConfiguration%3A%3AFactory-%3E%29-class-method" class="tooltip">
+      <span>new(config, &block : Configuration::Factory -> )<br/>new(&block : Configuration::Factory -> )<br/>new(service_name : String = <span class="t">Configuration</span><span class="t">::</span><span class="t">Factory</span>.unknown_service, service_version : String = <span class="s">&quot;&quot;</span>, schema_url : String = <span class="s">&quot;&quot;</span>, exporter : Exporter | Nil = <span class="t">Exporter</span>.new(<span class="n">:null</span>), sampler : Sampler = <span class="t">Sampler</span><span class="t">::</span><span class="t">AlwaysOn</span>.new, id_generator : String | IdGenerator = <span class="s">&quot;unique&quot;</span>)</span>
     new</a>
     
   
 
 
-    
+      
+
+
+      
 
 
     
+      
 
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
 
   
-    
-
-
-    
-
-
-    
-
-
-    
-
 
   
-    
-
-
-    
-
-
-    
-
-
-    
-
 
   
-</div>
 
-
-
-
-
-
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1301,12 +1306,12 @@
     Instance Method Detail
   </h2>
   
-    <div class="entry-detail" id="meter(service_name=nil,service_version=nil,schema_url=nil,exporter=nil,interval=nil)-instance-method">
+    <div class="entry-detail" id="meter(service_name=nil,service_version=nil,schema_url=nil,exporter=nil)-instance-method">
       <div class="signature">
         
-        def <strong>meter</strong>(service_name = <span class="n">nil</span>, service_version = <span class="n">nil</span>, schema_url = <span class="n">nil</span>, exporter = <span class="n">nil</span>, interval = <span class="n">nil</span>)
+        def <strong>meter</strong>(service_name = <span class="n">nil</span>, service_version = <span class="n">nil</span>, schema_url = <span class="n">nil</span>, exporter = <span class="n">nil</span>)
 
-        <a class="method-permalink" href="#meter%28service_name%3Dnil%2Cservice_version%3Dnil%2Cschema_url%3Dnil%2Cexporter%3Dnil%2Cinterval%3Dnil%29-instance-method">#</a>
+        <a class="method-permalink" href="#meter%28service_name%3Dnil%2Cservice_version%3Dnil%2Cschema_url%3Dnil%2Cexporter%3Dnil%29-instance-method">#</a>
       </div>
       
       <br/>
@@ -1329,6 +1334,7 @@
       </div>
     </div>
   
+
 
 
 </div>

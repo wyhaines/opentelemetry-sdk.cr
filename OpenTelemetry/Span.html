@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::Span - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::Span - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,7 +1066,9 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">class</span> OpenTelemetry::<wbr>Span
+  <span class="kind">
+    class
+  </span> OpenTelemetry::<wbr>Span
 
 </h1>
 
@@ -1092,6 +1089,8 @@
 
   <p>A <code><a href="../OpenTelemetry/Span.html">Span</a></code> represents a single measured timespan, and all data associated
 with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></code> may nest other <code><a href="../OpenTelemetry/Span.html">Span</a></code> instances.</p>
+
+
 
 
 
@@ -1163,6 +1162,7 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
 
 
 
+  
   <h2>
     <a id="constructors" class="anchor" href="#constructors">
   <svg class="octicon-link" aria-hidden="true">
@@ -1181,7 +1181,7 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
   </ul>
 
 
-
+  
   <h2>
     <a id="class-method-summary" class="anchor" href="#class-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1207,12 +1207,17 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
         
       </li>
     
+      <li class="entry-summary">
+        <a href="#validate_id%28id%3AString%29-class-method" class="signature"><strong>.validate_id</strong>(id : String)</a>
+        
+      </li>
+    
   </ul>
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1234,12 +1239,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </li>
     
       <li class="entry-summary">
-        <a href="#add_event%28name%2Cattributes%3AHash%28String%2CAnyAttribute%29%3D%7B%7DofString%3D%3EAnyAttribute%29-instance-method" class="signature"><strong>#add_event</strong>(name, attributes : Hash(String, AnyAttribute) = {} <span class="k">of</span> <span class="t">String</span> <span class="o">=&gt;</span> <span class="t">AnyAttribute</span>)</a>
+        <a href="#add_event%28name%3D%22%22%2C%26%29-instance-method" class="signature"><strong>#add_event</strong>(name = <span class="s">&quot;&quot;</span>, &)</a>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#add_event%28name%3D%22%22%2C%26%29-instance-method" class="signature"><strong>#add_event</strong>(name = <span class="s">&quot;&quot;</span>, &)</a>
+        <a href="#add_event%28name%2Cattributes%3AHash%28String%2CAnyAttribute%29%3D%7B%7DofString%3D%3EAnyAttribute%29-instance-method" class="signature"><strong>#add_event</strong>(name, attributes : Hash(String, AnyAttribute) = {} <span class="k">of</span> <span class="t">String</span> <span class="o">=&gt;</span> <span class="t">AnyAttribute</span>)</a>
         
       </li>
     
@@ -1312,14 +1317,14 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </li>
     
       <li class="entry-summary">
-        <a href="#finish%3ATime%3A%3ASpan%7CNil-instance-method" class="signature"><strong>#finish</strong> : Time::Span | Nil</a>
+        <a href="#finish%3ATime%3A%3AInstant%7CNil-instance-method" class="signature"><strong>#finish</strong> : Time::Instant | Nil</a>
         
-          <div class="summary"><p>This is probably a property</p></div>
+          <div class="summary"><p>Monotonic finish time, which defaults to <code>nil</code>.</p></div>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#finish%3D%28finish%3ATime%3A%3ASpan%7CNil%29-instance-method" class="signature"><strong>#finish=</strong>(finish : Time::Span | Nil)</a>
+        <a href="#finish%3D%28finish%3ATime%3A%3AInstant%7CNil%29-instance-method" class="signature"><strong>#finish=</strong>(finish : Time::Instant | Nil)</a>
         
       </li>
     
@@ -1424,14 +1429,14 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </li>
     
       <li class="entry-summary">
-        <a href="#start%3ATime%3A%3ASpan-instance-method" class="signature"><strong>#start</strong> : Time::Span</a>
+        <a href="#start%3ATime%3A%3AInstant-instance-method" class="signature"><strong>#start</strong> : Time::Instant</a>
         
-          <div class="summary"><p>This is probably a property</p></div>
+          <div class="summary"><p>Monotonic start time, initialized with <code>Time.instant</code>.</p></div>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#start%3D%28start%3ATime%3A%3ASpan%29-instance-method" class="signature"><strong>#start=</strong>(start : Time::Span)</a>
+        <a href="#start%3D%28start%3ATime%3A%3AInstant%29-instance-method" class="signature"><strong>#start=</strong>(start : Time::Instant)</a>
         
       </li>
     
@@ -1497,9 +1502,9 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
 
 
 
-<div class="methods-inherited">
-  
+  <div class="methods-inherited">
     
+      
 
   <h3>Instance methods inherited from module <code><a href="../OpenTelemetry/Sendable.html">OpenTelemetry::Sendable</a></code></h3>
   
@@ -1521,30 +1526,30 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
   
 
 
-    
+      
+
+
+      
+
+
+      
 
 
     
+      
+
+
+      
+
+
+      
+
+
+      
 
 
     
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
+      
 
   <h3>Instance methods inherited from module <code><a href="../OpenTelemetry/Sendable.html">OpenTelemetry::Sendable</a></code></h3>
   
@@ -1566,45 +1571,45 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
   
 
 
-    
+      
+
+
+      
+
+
+      
 
 
     
+      
+
+
+      
+
+
+      
+
+
+      
 
 
     
+      
 
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
 
   
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-</div>
-
-
   <h2>
     <a id="constructor-detail" class="anchor" href="#constructor-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1630,7 +1635,7 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
   
 
 
-
+  
   <h2>
     <a id="class-method-detail" class="anchor" href="#class-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1682,11 +1687,25 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
+    <div class="entry-detail" id="validate_id(id:String)-class-method">
+      <div class="signature">
+        
+        def self.<strong>validate_id</strong>(id : <a href="../String.html">String</a>)
+
+        <a class="method-permalink" href="#validate_id%28id%3AString%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1724,12 +1743,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
-    <div class="entry-detail" id="add_event(name,attributes:Hash(String,AnyAttribute)={}ofString=&gt;AnyAttribute)-instance-method">
+    <div class="entry-detail" id="add_event(name=&quot;&quot;,&amp;)-instance-method">
       <div class="signature">
         
-        def <strong>add_event</strong>(name, attributes : Hash(<a href="../String.html">String</a>, AnyAttribute) = {} <span class="k">of</span> <span class="t">String</span> <span class="o">=&gt;</span> <span class="t">AnyAttribute</span>)
+        def <strong>add_event</strong>(name = <span class="s">&quot;&quot;</span>, &)
 
-        <a class="method-permalink" href="#add_event%28name%2Cattributes%3AHash%28String%2CAnyAttribute%29%3D%7B%7DofString%3D%3EAnyAttribute%29-instance-method">#</a>
+        <a class="method-permalink" href="#add_event%28name%3D%22%22%2C%26%29-instance-method">#</a>
       </div>
       
       <br/>
@@ -1738,12 +1757,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
-    <div class="entry-detail" id="add_event(name=&quot;&quot;,&amp;)-instance-method">
+    <div class="entry-detail" id="add_event(name,attributes:Hash(String,AnyAttribute)={}ofString=&gt;AnyAttribute)-instance-method">
       <div class="signature">
         
-        def <strong>add_event</strong>(name = <span class="s">&quot;&quot;</span>, &)
+        def <strong>add_event</strong>(name, attributes : Hash(<a href="../String.html">String</a>, AnyAttribute) = {} <span class="k">of</span> <span class="t">String</span> <span class="o">=&gt;</span> <span class="t">AnyAttribute</span>)
 
-        <a class="method-permalink" href="#add_event%28name%3D%22%22%2C%26%29-instance-method">#</a>
+        <a class="method-permalink" href="#add_event%28name%2Cattributes%3AHash%28String%2CAnyAttribute%29%3D%7B%7DofString%3D%3EAnyAttribute%29-instance-method">#</a>
       </div>
       
       <br/>
@@ -1956,12 +1975,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
-    <div class="entry-detail" id="finish:Time::Span|Nil-instance-method">
+    <div class="entry-detail" id="finish:Time::Instant|Nil-instance-method">
       <div class="signature">
         
-        def <strong>finish</strong> : Time::Span | Nil
+        def <strong>finish</strong> : Time::Instant | Nil
 
-        <a class="method-permalink" href="#finish%3ATime%3A%3ASpan%7CNil-instance-method">#</a>
+        <a class="method-permalink" href="#finish%3ATime%3A%3AInstant%7CNil-instance-method">#</a>
       </div>
       
         <div class="doc">
@@ -1970,7 +1989,7 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
               Description copied from class OpenTelemetry::API::AbstractSpan
             </div>
           
-          <p>This is probably a property</p>
+          <p>Monotonic finish time, which defaults to <code>nil</code>.</p>
         </div>
       
       <br/>
@@ -1979,12 +1998,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
-    <div class="entry-detail" id="finish=(finish:Time::Span|Nil)-instance-method">
+    <div class="entry-detail" id="finish=(finish:Time::Instant|Nil)-instance-method">
       <div class="signature">
         
-        def <strong>finish=</strong>(finish : Time::Span | Nil)
+        def <strong>finish=</strong>(finish : Time::Instant | Nil)
 
-        <a class="method-permalink" href="#finish%3D%28finish%3ATime%3A%3ASpan%7CNil%29-instance-method">#</a>
+        <a class="method-permalink" href="#finish%3D%28finish%3ATime%3A%3AInstant%7CNil%29-instance-method">#</a>
       </div>
       
       <br/>
@@ -2282,12 +2301,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
-    <div class="entry-detail" id="start:Time::Span-instance-method">
+    <div class="entry-detail" id="start:Time::Instant-instance-method">
       <div class="signature">
         
-        def <strong>start</strong> : Time::Span
+        def <strong>start</strong> : Time::Instant
 
-        <a class="method-permalink" href="#start%3ATime%3A%3ASpan-instance-method">#</a>
+        <a class="method-permalink" href="#start%3ATime%3A%3AInstant-instance-method">#</a>
       </div>
       
         <div class="doc">
@@ -2296,7 +2315,7 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
               Description copied from class OpenTelemetry::API::AbstractSpan
             </div>
           
-          <p>This is probably a property</p>
+          <p>Monotonic start time, initialized with <code>Time.instant</code>.</p>
         </div>
       
       <br/>
@@ -2305,12 +2324,12 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
-    <div class="entry-detail" id="start=(start:Time::Span)-instance-method">
+    <div class="entry-detail" id="start=(start:Time::Instant)-instance-method">
       <div class="signature">
         
-        def <strong>start=</strong>(start : Time::Span)
+        def <strong>start=</strong>(start : Time::Instant)
 
-        <a class="method-permalink" href="#start%3D%28start%3ATime%3A%3ASpan%29-instance-method">#</a>
+        <a class="method-permalink" href="#start%3D%28start%3ATime%3A%3AInstant%29-instance-method">#</a>
       </div>
       
       <br/>
@@ -2491,6 +2510,7 @@ with that measurement. A <code><a href="../OpenTelemetry/Span.html">Span</a></co
       </div>
     </div>
   
+
 
 
 </div>

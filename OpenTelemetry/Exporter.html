@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::Exporter - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::Exporter - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,12 +1066,16 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">class</span> OpenTelemetry::<wbr>Exporter
+  <span class="kind">
+    class
+  </span> OpenTelemetry::<wbr>Exporter
 
 </h1>
 
 
   <ul class="superclass-hierarchy"><li class="superclass"><a href="../OpenTelemetry/Exporter.html">OpenTelemetry::Exporter</a></li><li class="superclass">Reference</li><li class="superclass">Object</li></ul>
+
+
 
 
 
@@ -1158,6 +1157,7 @@
 
 
 
+  
   <h2>
     <a id="constructors" class="anchor" href="#constructors">
   <svg class="octicon-link" aria-hidden="true">
@@ -1183,11 +1183,11 @@
   </ul>
 
 
+  
 
+  
 
-
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1214,6 +1214,13 @@
       </li>
     
       <li class="entry-summary">
+        <a href="#shutdown%28timeout%3ATime%3A%3ASpan%3D30.seconds%29%3ABool-instance-method" class="signature"><strong>#shutdown</strong>(timeout : Time::Span = <span class="n">30</span>.seconds) : Bool</a>
+        
+          <div class="summary"><p>Stops the exporter after it finishes handling what was already exported to it.</p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
         <a href="#variant%3AString-instance-method" class="signature"><strong>#variant</strong> : String</a>
         
       </li>
@@ -1222,37 +1229,37 @@
 
 
 
-<div class="methods-inherited">
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
   
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-</div>
-
-
   <h2>
     <a id="constructor-detail" class="anchor" href="#constructor-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1302,11 +1309,11 @@ with one already defined in the <code><a href="../OpenTelemetry/Exporter.html">O
   
 
 
+  
 
+  
 
-
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1358,6 +1365,26 @@ with one already defined in the <code><a href="../OpenTelemetry/Exporter.html">O
       </div>
     </div>
   
+    <div class="entry-detail" id="shutdown(timeout:Time::Span=30.seconds):Bool-instance-method">
+      <div class="signature">
+        
+        def <strong>shutdown</strong>(timeout : Time::Span = <span class="n">30</span>.seconds) : Bool
+
+        <a class="method-permalink" href="#shutdown%28timeout%3ATime%3A%3ASpan%3D30.seconds%29%3ABool-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Stops the exporter after it finishes handling what was already exported
+to it. See <code><a href="../OpenTelemetry/Exporter/UnbufferedExporter.html#shutdown%28timeout%3ATime%3A%3ASpan%3D30.seconds%29%3ABool-instance-method">UnbufferedExporter#shutdown</a></code>.</p>
+        </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
     <div class="entry-detail" id="variant:String-instance-method">
       <div class="signature">
         
@@ -1372,6 +1399,7 @@ with one already defined in the <code><a href="../OpenTelemetry/Exporter.html">O
       </div>
     </div>
   
+
 
 
 </div>

@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,7 +1066,9 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">module</span> OpenTelemetry
+  <span class="kind">
+    module
+  </span> OpenTelemetry
 
 </h1>
 
@@ -1141,7 +1138,10 @@ trace.in_span(&quot;request&quot;) do |span|
       child_span.add_event(&quot;querying database&quot;)
     end
   end
-end</code></pre>
+end
+</code></pre>
+
+
 
 
 
@@ -1336,7 +1336,7 @@ end</code></pre>
     <br/>
   
     
-      instrument.cr:53
+      instrument.cr:47
     
     <br/>
   
@@ -1352,11 +1352,6 @@ end</code></pre>
   
     
       log.cr
-    
-    <br/>
-  
-    
-      log_collection.cr
     
     <br/>
   
@@ -1609,8 +1604,9 @@ end</code></pre>
 
 
 
+  
 
-
+  
   <h2>
     <a id="class-method-summary" class="anchor" href="#class-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1671,7 +1667,9 @@ end</code></pre>
       </li>
     
       <li class="entry-summary">
-        <a href="#handle_error%28error%29-class-method" class="signature"><strong>.handle_error</strong>(error)</a>
+        <a href="#handle_error%28error%29%3ANil-class-method" class="signature"><strong>.handle_error</strong>(error) : Nil</a>
+        
+          <div class="summary"><p>Global error handler hook.</p></div>
         
       </li>
     
@@ -1714,16 +1712,16 @@ end</code></pre>
       </li>
     
       <li class="entry-summary">
-        <a href="#trace_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method" class="signature"><strong>.trace_provider</strong>(service_name : String | Nil = <span class="n">nil</span>, service_version : String | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)</a>
+        <a href="#trace_provider%28%26block%3ATraceProvider%3A%3AConfiguration%3A%3AFactory-%3E%29-class-method" class="signature"><strong>.trace_provider</strong>(&block : TraceProvider::Configuration::Factory -> )</a>
         
-          <div class="summary"><p>Configure and return a new <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> instance, using the method arguments.</p></div>
+          <div class="summary"><p>Configure and return a new <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> instance, using the provided block.</p></div>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#trace_provider%28%26block%3ATraceProvider%3A%3AConfiguration%3A%3AFactory-%3E%29-class-method" class="signature"><strong>.trace_provider</strong>(&block : TraceProvider::Configuration::Factory -> )</a>
+        <a href="#trace_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method" class="signature"><strong>.trace_provider</strong>(service_name : String | Nil = <span class="n">nil</span>, service_version : String | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)</a>
         
-          <div class="summary"><p>Configure and return a new <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> instance, using the provided block.</p></div>
+          <div class="summary"><p>Return the current <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> when called without settings.</p></div>
         
       </li>
     
@@ -1742,14 +1740,14 @@ end</code></pre>
       </li>
     
       <li class="entry-summary">
-        <a href="#tracer_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method" class="signature"><strong>.tracer_provider</strong>(service_name : String | Nil = <span class="n">nil</span>, service_version : String | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)</a>
+        <a href="#tracer_provider%28%26block%3ATraceProvider%3A%3AConfiguration%3A%3AFactory-%3E%29-class-method" class="signature"><strong>.tracer_provider</strong>(&block : TraceProvider::Configuration::Factory -> )</a>
         
           <div class="summary"><p>Alias.</p></div>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#tracer_provider%28%26block%3ATraceProvider%3A%3AConfiguration%3A%3AFactory-%3E%29-class-method" class="signature"><strong>.tracer_provider</strong>(&block : TraceProvider::Configuration::Factory -> )</a>
+        <a href="#tracer_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method" class="signature"><strong>.tracer_provider</strong>(service_name : String | Nil = <span class="n">nil</span>, service_version : String | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)</a>
         
           <div class="summary"><p>Alias.</p></div>
         
@@ -1763,7 +1761,7 @@ end</code></pre>
   </ul>
 
 
-
+  
   <h2>
     <a id="macro-summary" class="anchor" href="#macro-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1787,16 +1785,16 @@ end</code></pre>
   </ul>
 
 
-
-
-
-<div class="methods-inherited">
   
-</div>
 
 
+  <div class="methods-inherited">
+    
+  </div>
 
+  
 
+  
   <h2>
     <a id="class-method-detail" class="anchor" href="#class-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1945,13 +1943,19 @@ active <code><a href="OpenTelemetry/Span.html">Span</a></code>.</p>
       </div>
     </div>
   
-    <div class="entry-detail" id="handle_error(error)-class-method">
+    <div class="entry-detail" id="handle_error(error):Nil-class-method">
       <div class="signature">
         
-        def self.<strong>handle_error</strong>(error)
+        def self.<strong>handle_error</strong>(error) : Nil
 
-        <a class="method-permalink" href="#handle_error%28error%29-class-method">#</a>
+        <a class="method-permalink" href="#handle_error%28error%29%3ANil-class-method">#</a>
       </div>
+      
+        <div class="doc">
+          
+          <p>Global error handler hook. Errors are logged to the <code>opentelemetry</code> log
+source.</p>
+        </div>
       
       <br/>
       <div>
@@ -2070,28 +2074,6 @@ the finished trace.</p>
       </div>
     </div>
   
-    <div class="entry-detail" id="trace_provider(service_name:String|Nil=nil,service_version:String|Nil=nil,exporter=nil)-class-method">
-      <div class="signature">
-        
-        def self.<strong>trace_provider</strong>(service_name : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, service_version : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)
-
-        <a class="method-permalink" href="#trace_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method">#</a>
-      </div>
-      
-        <div class="doc">
-          
-          <p>Configure and return a new <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> instance, using the method arguments.
-The configured <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> will have the configuration from the global instance
-merged with it, which means that given no additional configuration, the newly
-provided <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> will have the same configuration as the global <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code></p>
-        </div>
-      
-      <br/>
-      <div>
-        
-      </div>
-    </div>
-  
     <div class="entry-detail" id="trace_provider(&amp;block:TraceProvider::Configuration::Factory-&gt;)-class-method">
       <div class="signature">
         
@@ -2103,6 +2085,29 @@ provided <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></c
         <div class="doc">
           
           <p>Configure and return a new <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> instance, using the provided block.
+The configured <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> will have the configuration from the global instance
+merged with it, which means that given no additional configuration, the newly
+provided <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> will have the same configuration as the global <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code></p>
+        </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="trace_provider(service_name:String|Nil=nil,service_version:String|Nil=nil,exporter=nil)-class-method">
+      <div class="signature">
+        
+        def self.<strong>trace_provider</strong>(service_name : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, service_version : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)
+
+        <a class="method-permalink" href="#trace_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Return the current <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> when called without settings.
+Otherwise, configure and return a new provider using the method arguments.
 The configured <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> will have the configuration from the global instance
 merged with it, which means that given no additional configuration, the newly
 provided <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code> will have the same configuration as the global <code><a href="OpenTelemetry/TracerProvider.html">TracerProvider</a></code></p>
@@ -2162,12 +2167,12 @@ This is here to start preparing for that transition.</p>
       </div>
     </div>
   
-    <div class="entry-detail" id="tracer_provider(service_name:String|Nil=nil,service_version:String|Nil=nil,exporter=nil)-class-method">
+    <div class="entry-detail" id="tracer_provider(&amp;block:TraceProvider::Configuration::Factory-&gt;)-class-method">
       <div class="signature">
         
-        def self.<strong>tracer_provider</strong>(service_name : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, service_version : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)
+        def self.<strong>tracer_provider</strong>(&block : <a href="OpenTelemetry/Provider/Configuration/Factory.html">TraceProvider::Configuration::Factory</a> -> )
 
-        <a class="method-permalink" href="#tracer_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method">#</a>
+        <a class="method-permalink" href="#tracer_provider%28%26block%3ATraceProvider%3A%3AConfiguration%3A%3AFactory-%3E%29-class-method">#</a>
       </div>
       
         <div class="doc">
@@ -2186,12 +2191,12 @@ This is here to start preparing for that transition.</p>
       </div>
     </div>
   
-    <div class="entry-detail" id="tracer_provider(&amp;block:TraceProvider::Configuration::Factory-&gt;)-class-method">
+    <div class="entry-detail" id="tracer_provider(service_name:String|Nil=nil,service_version:String|Nil=nil,exporter=nil)-class-method">
       <div class="signature">
         
-        def self.<strong>tracer_provider</strong>(&block : <a href="OpenTelemetry/Provider/Configuration/Factory.html">TraceProvider::Configuration::Factory</a> -> )
+        def self.<strong>tracer_provider</strong>(service_name : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, service_version : <a href="String.html">String</a> | Nil = <span class="n">nil</span>, exporter = <span class="n">nil</span>)
 
-        <a class="method-permalink" href="#tracer_provider%28%26block%3ATraceProvider%3A%3AConfiguration%3A%3AFactory-%3E%29-class-method">#</a>
+        <a class="method-permalink" href="#tracer_provider%28service_name%3AString%7CNil%3Dnil%2Cservice_version%3AString%7CNil%3Dnil%2Cexporter%3Dnil%29-class-method">#</a>
       </div>
       
         <div class="doc">
@@ -2226,7 +2231,7 @@ This is here to start preparing for that transition.</p>
   
 
 
-
+  
   <h2>
     <a id="macro-detail" class="anchor" href="#macro-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -2266,6 +2271,7 @@ This is here to start preparing for that transition.</p>
   
 
 
+  
 
 
 </div>

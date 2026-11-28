@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>opentelemetry-sdk 0.6.3</title>
+  <title>opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
   CrystalDocs.base_path = "";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1111,7 +1106,8 @@
 <p>Add the dependency to your <code>shard.yml</code>:</p>
 <pre><code class="language-yaml">dependencies:
   opentelemetry-sdk:
-    github: wyhaines/opentelemetry-sdk.cr</code></pre>
+    github: wyhaines/opentelemetry-sdk.cr
+    version: ~&gt; 1.0</code></pre>
 </li>
 <li>
 <p>Run <code>shards install</code></p>
@@ -1216,6 +1212,14 @@ OTEL_TRACES_SAMPLER_ARG=&quot;0.10&quot;</code></pre>
     <span class="k">end</span>
   <span class="k">end</span>
 <span class="k">end</span></code></pre>
+<h2><a id="shutting-down" class="anchor" href="#shutting-down">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Shutting Down</h2>
+<p>Each exporter runs its own fiber. Call <code>shutdown</code> on a provider before the program exits, or when you are done with the provider, so that everything already exported is handled and the fiber stops:</p>
+<pre><code class="language-crystal">at_exit { <span class="t">OpenTelemetry</span>.provider.shutdown }</code></pre>
+<p><code>shutdown</code> returns <code>false</code> if the exporter is still busy after the timeout (30 seconds by default, or pass one, such as <code>shutdown(5.seconds)</code>), or if its fiber died with an error. Spans that end after shutdown are dropped. An exporter shared by several providers stops for all of them.</p>
 <h2><a id="development" class="anchor" href="#development">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>

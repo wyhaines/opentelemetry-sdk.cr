@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::Context - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::Context - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,12 +1066,16 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">struct</span> OpenTelemetry::<wbr>Context
+  <span class="kind">
+    struct
+  </span> OpenTelemetry::<wbr>Context
 
 </h1>
 
 
   <ul class="superclass-hierarchy"><li class="superclass"><a href="../OpenTelemetry/Context.html">OpenTelemetry::Context</a></li><li class="superclass">OpenTelemetry::API::AbstractContext</li><li class="superclass">Struct</li><li class="superclass">Value</li><li class="superclass">Object</li></ul>
+
+
 
 
 
@@ -1118,6 +1117,7 @@
 
 
 
+  
   <h2>
     <a id="constructors" class="anchor" href="#constructors">
   <svg class="octicon-link" aria-hidden="true">
@@ -1146,7 +1146,7 @@
   </ul>
 
 
-
+  
   <h2>
     <a id="class-method-summary" class="anchor" href="#class-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1240,9 +1240,9 @@
       </li>
     
       <li class="entry-summary">
-        <a href="#with%28key%2Cvalues%2C%26%29-class-method" class="signature"><strong>.with</strong>(key, values, &)</a>
+        <a href="#with%28key%2Cvalue%2C%26%29-class-method" class="signature"><strong>.with</strong>(key, value, &)</a>
         
-          <div class="summary"><p>Execute a block in a new context with key set to value.</p></div>
+          <div class="summary"><p>Executes a block with key set to value in a copy of the current context.</p></div>
         
       </li>
     
@@ -1256,16 +1256,16 @@
       <li class="entry-summary">
         <a href="#with%28values%2C%26%29-class-method" class="signature"><strong>.with</strong>(values, &)</a>
         
-          <div class="summary"><p>@param [String] key The lookup key @param [Hash] values Will be merged with values of the current context  and returned in a new context @param [Callable] Block to execute in a new context @yield [context, values] Yields the newly created context and values   to the block</p></div>
+          <div class="summary"><p>Executes a block with values merged into a copy of the current context.</p></div>
         
       </li>
     
   </ul>
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1327,63 +1327,63 @@
 
 
 
-<div class="methods-inherited">
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
   
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-</div>
-
-
   <h2>
     <a id="constructor-detail" class="anchor" href="#constructor-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1437,7 +1437,7 @@
   
 
 
-
+  
   <h2>
     <a id="class-method-detail" class="anchor" href="#class-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1613,8 +1613,7 @@
           
           <p>Restores the previous Context associated with the current Fiber.
 The supplied token is used to check if the call to detach is balanced
-with a corresponding attach call. A warning is logged if the
-calls are unbalanced.</p>
+with a corresponding attach call.</p>
         </div>
       
       <br/>
@@ -1679,18 +1678,17 @@ calls are unbalanced.</p>
       </div>
     </div>
   
-    <div class="entry-detail" id="with(key,values,&amp;)-class-method">
+    <div class="entry-detail" id="with(key,value,&amp;)-class-method">
       <div class="signature">
         
-        def self.<strong>with</strong>(key, values, &)
+        def self.<strong>with</strong>(key, value, &)
 
-        <a class="method-permalink" href="#with%28key%2Cvalues%2C%26%29-class-method">#</a>
+        <a class="method-permalink" href="#with%28key%2Cvalue%2C%26%29-class-method">#</a>
       </div>
       
         <div class="doc">
           
-          <p>Execute a block in a new context with key set to value. Restores the
-previous context after the block executes.</p>
+          <p>Executes a block with key set to value in a copy of the current context.</p>
         </div>
       
       <br/>
@@ -1729,12 +1727,7 @@ the previous context upon exiting.</p>
       
         <div class="doc">
           
-          <p>@param [String] key The lookup key
-@param [Hash] values Will be merged with values of the current context
-and returned in a new context
-@param [Callable] Block to execute in a new context
-@yield [context, values] Yields the newly created context and values
-to the block</p>
+          <p>Executes a block with values merged into a copy of the current context.</p>
         </div>
       
       <br/>
@@ -1745,9 +1738,9 @@ to the block</p>
   
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1893,6 +1886,7 @@ a default value of <code>CSUUID.unique</code>.</p>
       </div>
     </div>
   
+
 
 
 </div>

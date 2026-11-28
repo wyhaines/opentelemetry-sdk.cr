@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.13.3">
-<meta name="crystal_docs.project_version" content="0.6.3">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="opentelemetry-sdk">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="../js/doc.js"></script>
 
   <meta name="repository-name" content="opentelemetry-sdk">
-  <title>OpenTelemetry::SpanContext - opentelemetry-sdk 0.6.3</title>
+  <title>OpenTelemetry::SpanContext - opentelemetry-sdk 1.0.0</title>
   <script type="text/javascript">
     CrystalDocs.base_path = "../";
   </script>
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.6.3
+        1.0.0
       </span>
     </div>
   </div>
@@ -234,11 +234,6 @@
   
   <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Instruments" data-name="opentelemetry::instruments">
       <a href="../OpenTelemetry/Instruments.html">Instruments</a>
-      
-    </li>
-  
-  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/LogColletion" data-name="opentelemetry::logcolletion">
-      <a href="../OpenTelemetry/LogColletion.html">LogColletion</a>
       
     </li>
   
@@ -1071,12 +1066,16 @@
 <div class="main-content">
 <h1 class="type-name">
 
-  <span class="kind">struct</span> OpenTelemetry::<wbr>SpanContext
+  <span class="kind">
+    struct
+  </span> OpenTelemetry::<wbr>SpanContext
 
 </h1>
 
 
   <ul class="superclass-hierarchy"><li class="superclass"><a href="../OpenTelemetry/SpanContext.html">OpenTelemetry::SpanContext</a></li><li class="superclass">OpenTelemetry::API::AbstractSpanContext</li><li class="superclass">Struct</li><li class="superclass">Value</li><li class="superclass">Object</li></ul>
+
+
 
 
 
@@ -1118,6 +1117,7 @@
 
 
 
+  
   <h2>
     <a id="constructors" class="anchor" href="#constructors">
   <svg class="octicon-link" aria-hidden="true">
@@ -1134,12 +1134,12 @@
       </li>
     
       <li class="entry-summary">
-        <a href="#new%28inherited_context%3ASpanContext%29-class-method" class="signature"><strong>.new</strong>(inherited_context : SpanContext)</a>
+        <a href="#new%28configuration%3AConfig%29-class-method" class="signature"><strong>.new</strong>(configuration : Config)</a>
         
       </li>
     
       <li class="entry-summary">
-        <a href="#new%28configuration%3AConfig%29-class-method" class="signature"><strong>.new</strong>(configuration : Config)</a>
+        <a href="#new%28inherited_context%3ASpanContext%29-class-method" class="signature"><strong>.new</strong>(inherited_context : SpanContext)</a>
         
       </li>
     
@@ -1151,7 +1151,7 @@
   </ul>
 
 
-
+  
   <h2>
     <a id="class-method-summary" class="anchor" href="#class-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1163,6 +1163,11 @@
   <ul class="list-summary">
     
       <li class="entry-summary">
+        <a href="#build%28inherited_context%3ASpanContext%7CNil%3Dnil%29-class-method" class="signature"><strong>.build</strong>(inherited_context : SpanContext | Nil = <span class="n">nil</span>)</a>
+        
+      </li>
+    
+      <li class="entry-summary">
         <a href="#build%28inherited_context%3ASpanContext%7CNil%3Dnil%2C%26%29-class-method" class="signature"><strong>.build</strong>(inherited_context : SpanContext | Nil = <span class="n">nil</span>, &)</a>
         
       </li>
@@ -1170,9 +1175,9 @@
   </ul>
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
   <svg class="octicon-link" aria-hidden="true">
@@ -1296,7 +1301,7 @@
       <li class="entry-summary">
         <a href="#valid%3F-instance-method" class="signature"><strong>#valid?</strong></a>
         
-          <div class="summary"><p>Returns true is the trace id and span id are non-zero</p></div>
+          <div class="summary"><p>Returns true if both IDs have the expected width and are nonzero.</p></div>
         
       </li>
     
@@ -1304,63 +1309,63 @@
 
 
 
-<div class="methods-inherited">
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
   
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-    
-
-
-    
-
-
-    
-
-
-    
-
-
-  
-</div>
-
-
   <h2>
     <a id="constructor-detail" class="anchor" href="#constructor-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1384,12 +1389,12 @@
       </div>
     </div>
   
-    <div class="entry-detail" id="new(inherited_context:SpanContext)-class-method">
+    <div class="entry-detail" id="new(configuration:Config)-class-method">
       <div class="signature">
         
-        def self.<strong>new</strong>(inherited_context : <a href="../OpenTelemetry/SpanContext.html">SpanContext</a>)
+        def self.<strong>new</strong>(configuration : <a href="../OpenTelemetry/SpanContext/Config.html">Config</a>)
 
-        <a class="method-permalink" href="#new%28inherited_context%3ASpanContext%29-class-method">#</a>
+        <a class="method-permalink" href="#new%28configuration%3AConfig%29-class-method">#</a>
       </div>
       
       <br/>
@@ -1398,12 +1403,12 @@
       </div>
     </div>
   
-    <div class="entry-detail" id="new(configuration:Config)-class-method">
+    <div class="entry-detail" id="new(inherited_context:SpanContext)-class-method">
       <div class="signature">
         
-        def self.<strong>new</strong>(configuration : <a href="../OpenTelemetry/SpanContext/Config.html">Config</a>)
+        def self.<strong>new</strong>(inherited_context : <a href="../OpenTelemetry/SpanContext.html">SpanContext</a>)
 
-        <a class="method-permalink" href="#new%28configuration%3AConfig%29-class-method">#</a>
+        <a class="method-permalink" href="#new%28inherited_context%3ASpanContext%29-class-method">#</a>
       </div>
       
       <br/>
@@ -1428,7 +1433,7 @@
   
 
 
-
+  
   <h2>
     <a id="class-method-detail" class="anchor" href="#class-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1437,6 +1442,20 @@
 </a>
     Class Method Detail
   </h2>
+  
+    <div class="entry-detail" id="build(inherited_context:SpanContext|Nil=nil)-class-method">
+      <div class="signature">
+        
+        def self.<strong>build</strong>(inherited_context : <a href="../OpenTelemetry/SpanContext.html">SpanContext</a> | Nil = <span class="n">nil</span>)
+
+        <a class="method-permalink" href="#build%28inherited_context%3ASpanContext%7CNil%3Dnil%29-class-method">#</a>
+      </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
   
     <div class="entry-detail" id="build(inherited_context:SpanContext|Nil=nil,&amp;)-class-method">
       <div class="signature">
@@ -1454,9 +1473,9 @@
   
 
 
+  
 
-
-
+  
   <h2>
     <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
   <svg class="octicon-link" aria-hidden="true">
@@ -1798,7 +1817,7 @@ should be immutable, however, so this will need to be revised.</p>
       
         <div class="doc">
           
-          <p>Returns true is the trace id and span id are non-zero</p>
+          <p>Returns true if both IDs have the expected width and are nonzero.</p>
         </div>
       
       <br/>
@@ -1807,6 +1826,7 @@ should be immutable, however, so this will need to be revised.</p>
       </div>
     </div>
   
+
 
 
 </div>
