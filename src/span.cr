@@ -11,9 +11,9 @@ module OpenTelemetry
     include Sendable
 
     property name : String = ""
-    property start : Time::Span = OpenTelemetry.clock.monotonic
+    property start : Time::Instant = OpenTelemetry.clock.instant
     property wall_start : Time = OpenTelemetry.clock.utc
-    property finish : Time::Span? = nil
+    property finish : Time::Instant? = nil
     property wall_finish : Time? = nil
     property events : Array(Event) = [] of Event
     property attributes : Hash(String, AnyAttribute) = {} of String => AnyAttribute

@@ -3,12 +3,12 @@ require "./spec_helper"
 describe OpenTelemetry::Clock do
   it "allows a clock to be set and used for span generation" do
     start = Time.utc
-    start_monotonic = Time::Span.new(nanoseconds: 5)
-    start_clock = FixedClock.new(start, start_monotonic)
+    start_instant = Time.instant
+    start_clock = FixedClock.new(start, start_instant)
 
     finish = start.shift(nanoseconds: 100)
-    finish_monotonic = start_monotonic + Time::Span.new(nanoseconds: 100)
-    finish_clock = FixedClock.new(finish, finish_monotonic)
+    finish_instant = start_instant + 100.nanoseconds
+    finish_clock = FixedClock.new(finish, finish_instant)
 
     checkout_config do
       provider = OpenTelemetry::TraceProvider.new(
@@ -29,10 +29,10 @@ describe OpenTelemetry::Clock do
         trace.close_span
       end
 
-      span.start.should eq(start_monotonic)
+      span.start.should eq(start_instant)
       span.wall_start.should eq(start)
 
-      span.finish.should eq(finish_monotonic)
+      span.finish.should eq(finish_instant)
       span.wall_finish.should eq(finish)
     end
   end

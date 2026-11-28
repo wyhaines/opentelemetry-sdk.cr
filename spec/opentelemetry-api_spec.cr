@@ -137,7 +137,7 @@ describe OpenTelemetry do
   it "sets clock and reverts after block" do
     original_clock = OpenTelemetry.clock
 
-    clock = FixedClock.new(now: Time.utc, monotonic: Time::Span.new(nanoseconds: 5))
+    clock = FixedClock.new(now: Time.utc, instant: Time.instant)
 
     OpenTelemetry.with_clock(clock) do
       OpenTelemetry.clock.should eq(clock)

@@ -97,14 +97,14 @@ class FindJson
 end
 
 class FixedClock < OpenTelemetry::Clock
-  def initialize(@now : Time, @monotonic : Time::Span)
+  def initialize(@now : Time, @instant : Time::Instant)
   end
 
   def utc : Time
     @now
   end
 
-  def monotonic : Time::Span
-    @monotonic
+  def instant : Time::Instant
+    @instant
   end
 end

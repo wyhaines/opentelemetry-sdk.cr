@@ -1,13 +1,13 @@
 module OpenTelemetry
   abstract class Clock
-    abstract def monotonic : Time::Span
+    abstract def instant : Time::Instant
     abstract def utc : Time
   end
 
   class TimeClock < Clock
     @[AlwaysInline]
-    def monotonic : Time::Span
-      Time.monotonic
+    def instant : Time::Instant
+      Time.instant
     end
 
     @[AlwaysInline]
