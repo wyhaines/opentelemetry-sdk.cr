@@ -87,9 +87,7 @@ module OpenTelemetry
             trace_flags = TraceFlags.new(trace_flags.hexstring.to_i(16))
           elsif trace_flags.is_a?(Int)
             trace_flags = TraceFlags.new(trace_flags)
-          elsif trace_flags.is_a?(TraceFlags)
-            trace_flags
-          else
+          elsif !trace_flags.is_a?(TraceFlags)
             trace_flags = TraceFlags.new(trace_flags.to_i(16))
           end
 

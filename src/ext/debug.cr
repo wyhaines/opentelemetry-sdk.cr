@@ -90,11 +90,11 @@ module Debug
                   %str << " -- "
 
                 when .runtime?
-                  %DEBUG_CALLER_PATTERN = /caller:Array\(String\)/i
+                  %debug_caller_pattern = /caller:Array\(String\)/i
                   %caller_list = caller
 
-                  if %caller_list.any?(&.match(%DEBUG_CALLER_PATTERN))
-                    while !%caller_list.empty? && %caller_list.first? !~ %DEBUG_CALLER_PATTERN
+                  if %caller_list.any?(&.match(%debug_caller_pattern))
+                    while !%caller_list.empty? && %caller_list.first? !~ %debug_caller_pattern
                       %caller_list.shift?
                     end
                     %caller_list.shift?

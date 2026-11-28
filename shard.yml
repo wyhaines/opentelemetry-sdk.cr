@@ -4,7 +4,7 @@ version: 0.6.4
 authors:
   - Kirk Haines <wyhaines@gmail.com>
 
-crystal: ">1.1.0"
+crystal: "~> 1.19"
 
 license: "Apache 2.0"
 
@@ -14,14 +14,16 @@ dependencies:
     branch: main
   db:
     github: crystal-lang/crystal-db
+    version: ~> 0.15
   splay_tree_map:
     github: wyhaines/splay_tree_map.cr
+    version: ~> 1.0
   nbchannel:
     github: wyhaines/nbchannel.cr
+    version: ~> 1.0
   csuuid:
     github: wyhaines/csuuid.cr
-  time-ext:
-    github: wyhaines/time-ext.cr
+    version: ~> 1.1
   protobuf:
     github: jeromegn/protobuf.cr
   retriable:
@@ -32,4 +34,4 @@ dependencies:
 development_dependencies:
   ameba:
     github: crystal-ameba/ameba
-    version: ~> 1.6.4
+    version: ~> 1.7

@@ -13,24 +13,16 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: crystallang/crystal
+      image: crystallang/crystal:${{ matrix.crystal }}
 
     strategy:
       fail-fast: false
       matrix:
-        crystal: ["1.18.1", "1.19.0", "1.20.3"]
-        experimental: [false]
-        include:
-          - crystal_version: nightly
-            experimental: true
+        crystal: ["1.19.0", latest]
 
     name: Crystal ${{ matrix.crystal }}
-    continue-on-error: ${{ matrix.experimental }}
     steps:
       - uses: actions/checkout@v7
-      - uses: crystal-lang/install-crystal@v1
-        with:
-          crystal: ${{ matrix.crystal }}
       - name: Install dependencies
         run: shards install
       - name: Run tests
@@ -40,6 +32,6 @@ jobs:
       - name: Linting
         run: crystal tool format --check
       - name: Run Ameba
-        run: bin/ameba
+        run: mkdir -p bin && crystal build -o bin/ameba lib/ameba/bin/ameba.cr && bin/ameba
       - name: Build docs
         run: crystal docs
