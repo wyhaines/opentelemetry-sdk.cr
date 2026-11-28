@@ -4,7 +4,7 @@ module OpenTelemetry
       struct TraceParent
         class InvalidFormatError < ArgumentError
           def initialize(format)
-            super("Invalid TraceParent Format: #{format} lacks a recognizeable version, trace id, span id, or trace flags.")
+            super("Invalid TraceParent format: #{format.inspect} is missing a version, trace ID, span ID, or trace flags.")
           end
         end
 
@@ -28,7 +28,7 @@ module OpenTelemetry
 
         class InvalidTraceFlagsIdError < ArgumentError
           def initialize(trace_flags)
-            super("Invalid TraceParent TraceFlags: #{trace_flags} is not a valid trace flags.")
+            super("Invalid TraceParent flags: #{trace_flags.inspect} must be a single byte.")
           end
         end
 
@@ -61,6 +61,8 @@ module OpenTelemetry
         end
 
         def initialize(parts : Array(String))
+          raise InvalidFormatError.new(parts.join("-")) if parts.size < 4
+
           initialize(parts[0], parts[1], parts[2], parts[3])
         end
 
@@ -83,23 +85,34 @@ module OpenTelemetry
           else
             span_id = span_id.hexbytes
           end
-          if trace_flags.is_a?(Slice(UInt8))
-            trace_flags = TraceFlags.new(trace_flags.hexstring.to_i(16))
-          elsif trace_flags.is_a?(Int)
-            trace_flags = TraceFlags.new(trace_flags)
-          elsif !trace_flags.is_a?(TraceFlags)
-            trace_flags = TraceFlags.new(trace_flags.to_i(16))
-          end
-
-          validate(version, trace_id, span_id, trace_flags)
+          validate(version, trace_id, span_id)
 
           @version = version
           @trace_id = trace_id
           @span_id = span_id
-          @trace_flags = trace_flags
+          @trace_flags = parse_flags(trace_flags)
         end
 
-        private def validate(version, trace_id, span_id, trace_flags)
+        private def parse_flags(flags : String)
+          raise InvalidTraceFlagsIdError.new(flags) unless /\A[0-9a-fA-F]{2}\z/.matches?(flags)
+
+          TraceFlags.new(flags.to_i(16))
+        end
+
+        private def parse_flags(flags : Bytes)
+          raise InvalidTraceFlagsIdError.new(flags) unless flags.size == 1
+
+          TraceFlags.new(flags[0])
+        end
+
+        private def parse_flags(flags : TraceFlags | Int)
+          value = flags.is_a?(TraceFlags) ? flags.value : flags
+          raise InvalidTraceFlagsIdError.new(flags) unless (0..255).includes?(value)
+
+          TraceFlags.new(value)
+        end
+
+        private def validate(version, trace_id, span_id)
           raise InvalidVersionError.new(version) unless version.hexstring =~ VERSION_MATCH
           raise InvalidTraceIdError.new(trace_id) unless trace_id.hexstring =~ Trace::MATCH
           raise InvalidSpanIdError.new(span_id) unless span_id.hexstring =~ Span::MATCH
@@ -110,11 +123,13 @@ module OpenTelemetry
         end
 
         def valid?
-          MATCH.match(to_s)
+          return false unless @version.size == 1 && @trace_id.size == 16 && @span_id.size == 8
+
+          self.class.valid?(to_s)
         end
 
         def to_s(io)
-          io << "#{@version.hexstring.lpad(2, '0')}-#{@trace_id.hexstring.lpad(32, '0')}-#{@span_id.hexstring.lpad(16, '0')}-#{@trace_flags.value.to_s.lpad(2, '0')}"
+          io << "#{@version.hexstring.lpad(2, '0')}-#{@trace_id.hexstring.lpad(32, '0')}-#{@span_id.hexstring.lpad(16, '0')}-#{@trace_flags.value.to_s(16).lpad(2, '0')}"
         end
       end
     end

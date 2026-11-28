@@ -107,4 +107,41 @@ describe OpenTelemetry::Propagation::TraceContext do
       end
     end
   end
+
+  it "serializes both propagation fields and preserves all flag bits" do
+    trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+    span_id = "00f067aa0ba902b7"
+    span_context = OpenTelemetry::SpanContext.new(
+      trace_id.hexbytes, span_id.hexbytes, nil, OpenTelemetry::TraceFlags::Sampled, {"vendor" => "state"}
+    )
+    context = OpenTelemetry::Propagation::TraceContext.new(span_context, OpenTelemetry::Context.new)
+    context.trace_flags = Bytes[0xa3]
+
+    expected = "00-#{trace_id}-#{span_id}-a3"
+    context.fields.should eq({"traceparent", "tracestate"})
+    context.trace_flags.should eq 0xa3
+    context.traceparent.should eq expected
+    String.build { |io| context.traceparent(io) }.should eq expected
+    context.tracestate(span_context).should eq "vendor=state"
+
+    parent = OpenTelemetry::Propagation::TraceContext::TraceParent.from_string(expected)
+    parent.trace_flags.value.should eq 0xa3
+    parent.valid?.should be_truthy
+    parent.span_id = Bytes.new(9, 1)
+    parent.valid?.should be_falsey
+  end
+
+  it "reports malformed traceparents and invalid flag fields with their own errors" do
+    parent = OpenTelemetry::Propagation::TraceContext::TraceParent
+    prefix = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7"
+
+    expect_raises(OpenTelemetry::Propagation::TraceContext::TraceParent::InvalidFormatError, /missing/) do
+      parent.from_string(prefix)
+    end
+    {"gg", "1", "001", " 1"}.each do |flags|
+      expect_raises(OpenTelemetry::Propagation::TraceContext::TraceParent::InvalidTraceFlagsIdError, /#{flags.inspect}/) do
+        parent.from_string("#{prefix}-#{flags}")
+      end
+    end
+  end
 end
