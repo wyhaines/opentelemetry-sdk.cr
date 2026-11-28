@@ -31,11 +31,6 @@ module OpenTelemetry
       )
         @id_generator = IdGenerator.new(id_generator)
       end
-
-      # Ensure that any resources, like fibers, are shut down when a TracerProvider object is collected.
-      def finalize
-        @exporter.try(&.exporter).try(&.do_reap)
-      end
     end
   end
 end
