@@ -55,4 +55,11 @@ describe OpenTelemetry::Exporter::Http, tags: ["Exporter::Http"] do
     exporter = OpenTelemetry::Exporter::Http.new(uri)
     exporter.endpoint.to_s.should eq "http://localhost:4318/v1/traces"
   end
+
+  it "identifies the SDK and its version in the user agent" do
+    exporter = OpenTelemetry::Exporter::Http.new
+    exporter.user_agent.should eq "OpenTelemetry/Crystal #{OpenTelemetry::SDK::VERSION}"
+  ensure
+    exporter.try(&.do_reap)
+  end
 end

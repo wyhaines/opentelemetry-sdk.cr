@@ -36,4 +36,17 @@ describe OpenTelemetry::Event, tags: ["Event"] do
     json["name"].as_s.should eq "test_event"
     json["timestamp"].as_i64.should be > 1640135066531049984
   end
+
+  it "creates an empty named event and exposes its typed attributes" do
+    event = OpenTelemetry::Event.new("completed")
+    event.name.should eq "completed"
+    event.attributes.should be_empty
+
+    event.set_attribute("attempts", 3)
+    event["attempts"].should eq 3
+    attribute = event.get_attribute("attempts")
+    attribute.key.should eq "attempts"
+    attribute.value.should eq 3
+    expect_raises(KeyError) { event.get_attribute("missing") }
+  end
 end

@@ -40,9 +40,10 @@ module OpenTelemetry
       @parent_id = inherited_context.span_id
     end
 
-    # Returns true is the trace id and span id are non-zero
+    # Returns true if both IDs have the expected width and are nonzero.
     def valid?
-      @trace_id != Bytes(16, 0) && @span_id != Bytes(8, 0)
+      @trace_id.size == 16 && @trace_id.any? { |byte| !byte.zero? } &&
+        @span_id.size == 8 && @span_id.any? { |byte| !byte.zero? }
     end
 
     # The spec dictates that this name be available: https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/trace/api.md#isvalid

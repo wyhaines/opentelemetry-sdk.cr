@@ -14,10 +14,16 @@ end
 
 def checkout_config(clear : Bool = true, &)
   config = OpenTelemetry.config
-  clear_env if clear
-  yield
-  clear_env if clear
-  OpenTelemetry.config = config
+  provider = OpenTelemetry.provider
+  provider_config = provider.config
+  begin
+    clear_env if clear
+    yield
+  ensure
+    clear_env if clear
+    OpenTelemetry.config = config
+    OpenTelemetry.provider = provider.configure!(provider_config)
+  end
 end
 
 def rand_time_span

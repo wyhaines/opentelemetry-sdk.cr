@@ -42,4 +42,26 @@ describe OpenTelemetry::MeterProvider do
       meter.meter_name.should eq "requests"
     end
   end
+
+  it "updates the meter settings when replacing its provider" do
+    checkout_config do
+      original = OpenTelemetry::MeterProvider.new(service_name: "original")
+      exporter = OpenTelemetry::Exporter.new(:null)
+      replacement = OpenTelemetry::MeterProvider.new(
+        service_name: "worker",
+        service_version: "2",
+        schema_url: "https://example.com/metrics",
+        exporter: exporter
+      )
+      meter = original.meter
+
+      meter.provider = replacement
+
+      meter.provider.should be replacement
+      meter.service_name.should eq "worker"
+      meter.service_version.should eq "2"
+      meter.schema_url.should eq "https://example.com/metrics"
+      meter.exporter.should be exporter
+    end
+  end
 end

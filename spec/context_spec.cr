@@ -202,4 +202,37 @@ describe OpenTelemetry::Context do
     fiber_b_context_stack_id.should_not eq fiber_a_context_stack_id
     fiber_b_context_id.should_not eq fiber_a_context_id
   end
+
+  it "creates distinct unnamed keys and compares keys by their IDs" do
+    first = OpenTelemetry::Context.create_key
+    second = OpenTelemetry::Context.create_key
+    same_id = OpenTelemetry::Context::Key.new(name: "different name", id: first.id)
+
+    first.name.should_not be_empty
+    first.name.should_not eq second.name
+    (first <=> same_id).should eq 0
+    (first <=> second).should eq(first.id <=> second.id)
+  end
+
+  it "reads and writes values through the current and explicit context aliases" do
+    context = OpenTelemetry::Context.new
+    key = OpenTelemetry::Context.attach(context) { OpenTelemetry::Context.create_key }
+    missing = OpenTelemetry::Context.create_key("missing")
+
+    OpenTelemetry::Context.with(context) do
+      OpenTelemetry::Context.set_value(key, "attached")
+      OpenTelemetry::Context.value(key).should eq "attached"
+      OpenTelemetry::Context.value?(key).should eq "attached"
+      OpenTelemetry::Context.value?(missing).should be_nil
+      key.get.should eq "attached"
+      expect_raises(KeyError) { OpenTelemetry::Context.value(missing) }
+    end
+
+    context.set_value(key, "explicit")
+    context.value(key).should eq "explicit"
+    context.value?(key).should eq "explicit"
+    context.value?(missing).should be_nil
+    key.get(context).should eq "explicit"
+    expect_raises(KeyError) { context.value(missing) }
+  end
 end

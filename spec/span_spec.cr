@@ -169,4 +169,33 @@ describe OpenTelemetry::Span, tags: ["Span"] do
       iterate_tracer_spans(trace).map(&.name).should eq ["request", "handler", "external api", "db"]
     end
   end
+
+  it "sets span kinds through the role helpers" do
+    span = OpenTelemetry::Span.new("role")
+
+    span.client!
+    span.kind.should eq OpenTelemetry::Span::Kind::Client
+    span.producer!
+    span.kind.should eq OpenTelemetry::Span::Kind::Producer
+    span.consumer!
+    span.kind.should eq OpenTelemetry::Span::Kind::Consumer
+    span.internal!
+    span.kind.should eq OpenTelemetry::Span::Kind::Internal
+  end
+
+  it "maps unset, OK, and error statuses to their protobuf codes" do
+    span = OpenTelemetry::Span.new("status")
+    span.pb_span_status.should eq OpenTelemetry::Proto::Trace::V1::Status::StatusCode::STATUSCODEUNSET
+
+    span.status.ok!("completed")
+    span.pb_span_status.should eq OpenTelemetry::Proto::Trace::V1::Status::StatusCode::STATUSCODEOK
+
+    span.status.error!("failed")
+    span.pb_span_status.should eq OpenTelemetry::Proto::Trace::V1::Status::StatusCode::STATUSCODEERROR
+
+    span.status.unset!("reset")
+    span.status.code.should eq OpenTelemetry::Status::StatusCode::Unset
+    span.status.message.should eq "reset"
+    span.pb_span_status.should eq OpenTelemetry::Proto::Trace::V1::Status::StatusCode::STATUSCODEUNSET
+  end
 end

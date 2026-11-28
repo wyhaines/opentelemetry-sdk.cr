@@ -223,4 +223,41 @@ describe OpenTelemetry::TraceProvider do
       end
     end
   end
+
+  it "creates a tracer with explicit settings through the provider alias" do
+    checkout_config do
+      provider = OpenTelemetry::TraceProvider.new(service_name: "default", service_version: "1")
+      tracer = provider.tracer("worker", "2", "https://example.com/trace")
+
+      tracer.provider.should be provider
+      tracer.service_name.should eq "worker"
+      tracer.service_version.should eq "2"
+      tracer.schema_url.should eq "https://example.com/trace"
+    end
+  end
+
+  it "rebuilds configuration when changing schema, sampler, and ID generator" do
+    checkout_config do
+      provider = OpenTelemetry::TraceProvider.new(service_name: "worker")
+      generator = OpenTelemetry::IdGenerator.new("random")
+
+      provider.schema_url = "https://example.com/trace"
+      provider.sampler = OpenTelemetry::Sampler::AlwaysOff.new
+      provider.id_generator = generator
+
+      provider.schema_url.should eq "https://example.com/trace"
+      provider.sampler.should be_a OpenTelemetry::Sampler::AlwaysOff
+      provider.id_generator.should eq generator
+      provider.service_name.should eq "worker"
+
+      ENV["OTEL_SCHEMA_URL"] = "https://example.com/env"
+      ENV["OTEL_TRACES_SAMPLER"] = "always_on"
+      provider.schema_url = "https://example.com/code"
+      provider.sampler = OpenTelemetry::Sampler::AlwaysOff.new
+
+      provider.schema_url.should eq "https://example.com/env"
+      provider.sampler.should be_a OpenTelemetry::Sampler::AlwaysOn
+      provider.id_generator.should eq generator
+    end
+  end
 end

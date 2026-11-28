@@ -12,6 +12,7 @@ describe OpenTelemetry::Sampler::AlwaysOn, tags: ["Sampler", "SamplerAlwaysOn"] 
       ctx.trace_flags = trace_flags
     end
     sampler = OpenTelemetry::Sampler::AlwaysOn.new
+    sampler.get_description.should eq "AlwaysOn"
 
     result = sampler.should_sample(context, "foo")
     result.decision.should eq OpenTelemetry::Sampler::SamplingResult::Decision::RecordAndSample

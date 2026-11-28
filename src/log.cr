@@ -212,50 +212,65 @@ module OpenTelemetry
 
     def time_unix_nano
       if t = time
-        (t - Time::UNIX_EPOCH).total_nanoseconds.to_u64
+        t.to_unix_ns.to_u64
       else
-        0
+        0_u64
       end
     end
 
     def observed_time_unix_nano
       if ot = observed_time
-        (ot - Time::UNIX_EPOCH).total_nanoseconds.to_u64
+        ot.to_unix_ns.to_u64
       else
-        0
+        0_u64
       end
     end
 
-    # The ProtoBuf differs a LOT from the current Spec. Methinks this has changed a bunch since I last updated it.
     def to_protobuf
-      Proto::Trace::V1::Log.new(
+      Proto::Logs::V1::LogRecord.new(
         time_unix_nano: time_unix_nano,
         observed_time_unix_nano: observed_time_unix_nano,
-        severity_number: @severity.value,
-        severity_text: @severity.to_s,
-        body: body.value,
-        trace_id: @trace_id,
-        span_id: @span_id,
-        # flags: @flags
+        severity_number: Proto::Logs::V1::SeverityNumber.new(@severity.value),
+        severity_text: severity_text,
+        body: @body.try { |value| Attribute.to_anyvalue(value.raw) },
+        attributes: attributes.map do |key, value|
+          Proto::Common::V1::KeyValue.new(key: key, value: Attribute.to_anyvalue(value))
+        end,
+        dropped_attributes_count: dropped_attribute_count,
+        trace_id: trace_id,
+        span_id: span_id,
+        flags: flags.value.to_u32
       )
     end
 
     def to_json
-      String.build do |json|
-        json << "{\n"
-        json << "    \"time_unix_nano\":\"#{time_unix_nano}\"\n" if time_unix_nano
-        json << "    \"time_unix_nano\":\"#{time_unix_nano}\"\n" if observed_time_unix_nano
-        json << "    \"severity_text\":\"#{severity_text}\"\n" if severity_text
-        json << "}"
-      end
+      JSON.build { |json| to_json(json) }
     end
 
     def to_json(json : JSON::Builder)
+      json.object do
+        json.field "time_unix_nano", time_unix_nano.to_s
+        json.field "observed_time_unix_nano", observed_time_unix_nano.to_s
+        json.field "severity_number", severity.value
+        json.field "severity_text", severity_text if severity_text
+        json.field "body", body if @body
+        json.field "attributes" do
+          json.object do
+            attributes.each do |key, attribute|
+              json.field key, attribute.value
+            end
+          end
+        end
+        json.field "dropped_attributes_count", dropped_attribute_count
+        json.field "flags", flags.value
+        @trace_id.try { |id| json.field "trace_id", id.hexstring }
+        @span_id.try { |id| json.field "span_id", id.hexstring }
+      end
     end
 
-    # Individual logs can export themselves. This is less efficient than using a LogProvider,
-    # and allowing the LogProvider to export larger chucks of logs, but this capability may
-    # be useful if log volume is not large.
+    # Individual logs are meant to be able to export themselves, which is less efficient than
+    # letting a LogProvider export them in batches. Log export is not implemented yet, so this
+    # does nothing.
     def export
     end
   end

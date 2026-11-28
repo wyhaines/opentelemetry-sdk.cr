@@ -63,7 +63,7 @@ module OpenTelemetry
     # Executes a block with key set to value in a copy of the current context.
     def self.with(key, value, &)
       context = Context.new(current.entries)
-      context[entry_key(key)] = value.to_s
+      context[key] = value.to_s
       attach(context) { |ctx| yield ctx, value }
     end
 
@@ -71,14 +71,9 @@ module OpenTelemetry
     def self.with(values, &)
       context = Context.new(current.entries)
       values.each do |key, value|
-        context[entry_key(key)] = value.to_s
+        context[key] = value.to_s
       end
       attach(context) { |ctx| yield ctx, values }
-    end
-
-    # A `Key` is stored under its name, so `Key#get` can find it.
-    private def self.entry_key(key) : String
-      key.is_a?(Key) ? key.name : key.to_s
     end
 
     def self.[](key)
@@ -121,7 +116,7 @@ module OpenTelemetry
       @entries = ContextContainer.new
 
       entries.each do |k, v|
-        @entries[k.to_s] = v.to_s
+        self[k] = v.to_s
       end
     end
 
@@ -134,11 +129,11 @@ module OpenTelemetry
     end
 
     def [](key)
-      @entries[key]
+      @entries[entry_key(key)]
     end
 
     def []?(key)
-      @entries[key]?
+      @entries[entry_key(key)]?
     end
 
     def set_value(key, value)
@@ -146,7 +141,12 @@ module OpenTelemetry
     end
 
     def []=(key, value)
-      @entries[key] = value
+      @entries[entry_key(key)] = value
+    end
+
+    # A `Key` is stored under its name, so `Key#get` can find it.
+    private def entry_key(key) : String
+      key.is_a?(Key) ? key.name : key.to_s
     end
 
     def entries

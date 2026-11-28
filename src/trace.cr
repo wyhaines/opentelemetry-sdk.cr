@@ -96,7 +96,7 @@ module OpenTelemetry
 
     # Get the value of an attribute on the `Resource` that is attached to this trace. This will throw an exception if the key does not exist.
     def [](key)
-      resource[key].value
+      resource[key]
     end
 
     # An alias for `#[]`
@@ -299,32 +299,6 @@ module OpenTelemetry
       self["service.name"] = service_name
       self["service.version"] = service_version
       self["service.instance.id"] = OpenTelemetry::INSTANCE_ID
-    end
-
-    private def iterate_span_nodes(span, buffer)
-      iterate_span_nodes(span) do |node|
-        buffer << node if node && node.can_export?
-      end
-
-      buffer
-    end
-
-    private def iterate_span_nodes(span, &blk : Span? ->)
-      yield span if span
-      if span && span.children
-        span.children.each do |child|
-          iterate_span_nodes(child, &blk) if child
-        end
-      end
-    end
-
-    private def reverse_iterate_span_nodes(span, &blk : Span? ->)
-      if span && span.children
-        span.children.each do |child|
-          reverse_iterate_span_nodes(child, &blk) if child
-        end
-      end
-      yield span if span
     end
 
     # This method returns a ProtoBuf object containing all of the Trace information.

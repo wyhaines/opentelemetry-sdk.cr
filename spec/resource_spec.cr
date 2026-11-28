@@ -42,4 +42,14 @@ describe OpenTelemetry::Resource, tags: ["Resource"] do
       }
       EJSON
   end
+
+  it "seeds resource attributes and supports optional lookups" do
+    seeded = OpenTelemetry::Resource.new({"service.name" => "worker", "replicas" => 3})
+
+    seeded["service.name"].should eq "worker"
+    seeded["replicas"]?.try(&.value).should eq 3
+    seeded.get_attribute?("replicas").try(&.key).should eq "replicas"
+    seeded["missing"]?.should be_nil
+    seeded.get_attribute?("missing").should be_nil
+  end
 end

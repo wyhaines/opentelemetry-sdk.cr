@@ -235,4 +235,41 @@ describe OpenTelemetry::Trace, tags: ["Tracer"] do
       pj["spans"]?.try(&.as_a.size).to_s.to_i.should be > 0
     end
   end
+
+  it "reports the active trace and span while restoring them after each close" do
+    checkout_config do
+      trace = OpenTelemetry::TraceProvider.new.trace
+      OpenTelemetry::Trace.current_trace.should be_nil
+      OpenTelemetry::Trace.current_span.should be_nil
+
+      trace.in_span("parent") do |parent|
+        OpenTelemetry::Trace.current_trace.should be trace
+        OpenTelemetry::Trace.current_span.should be parent
+
+        trace.in_span("child") do |child|
+          OpenTelemetry::Trace.current_trace.should be trace
+          OpenTelemetry::Trace.current_span.should be child
+        end
+
+        OpenTelemetry::Trace.current_span.should be parent
+      end
+
+      OpenTelemetry::Trace.current_trace.should be_nil
+      OpenTelemetry::Trace.current_span.should be_nil
+    end
+  end
+
+  it "reads resource attribute values through the trace" do
+    checkout_config do
+      trace = OpenTelemetry::TraceProvider.new.trace
+      trace.set_attribute("attempts", 3)
+
+      trace.resource["attempts"].should eq 3
+      trace["attempts"].should eq 3
+      trace.get_attribute("attempts").should eq 3
+      trace["attempts"]?.should eq 3
+      trace["missing"]?.should be_nil
+      expect_raises(KeyError) { trace["missing"] }
+    end
+  end
 end

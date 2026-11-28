@@ -137,14 +137,7 @@ module OpenTelemetry
     end
 
     def pb_span_status
-      case @status
-      when Status::Unset
-        Proto::Trace::V1::Status::StatusCode::STATUSCODEUNSET
-      when Status::Ok
-        Proto::Trace::V1::Status::StatusCode::STATUSCODEOK
-      else
-        Proto::Trace::V1::Status::StatusCode::STATUSCODEERROR
-      end
+      status.pb_status_code
     end
 
     @[AlwaysInline]

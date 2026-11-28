@@ -77,4 +77,45 @@ describe OpenTelemetry::SpanContext do
     context.trace_state.should eq({"key" => "value"})
     context.trace_flags.should eq trace_flags
   end
+
+  it "distinguishes valid IDs from zero and incorrectly sized IDs" do
+    context = OpenTelemetry::SpanContext.new
+    context.valid?.should be_false
+    context.is_valid.should be_false
+
+    context.trace_id = Bytes.new(16, 1)
+    context.valid?.should be_false
+    context.span_id = Bytes.new(8, 1)
+    context.valid?.should be_true
+    context.is_valid.should be_true
+
+    context.span_id = Bytes.new(7, 1)
+    context.valid?.should be_false
+    context.span_id = Bytes.new(8, 1)
+    context.trace_id = Bytes.new(17, 1)
+    context.valid?.should be_false
+    context.trace_id = Bytes.new(16, 0)
+    context.valid?.should be_false
+  end
+
+  it "constructs an inherited context with a fresh span ID and the parent's metadata" do
+    parent = OpenTelemetry::SpanContext.build do |config|
+      config.remote?.should be_false
+      config.remote = true
+      config.remote?.should be_true
+      config.trace_id = Bytes.new(16, 1)
+      config.trace_flags = OpenTelemetry::TraceFlags::Sampled
+      config.trace_state = {"vendor" => "state"}
+    end
+
+    child = OpenTelemetry::SpanContext.new(parent)
+    child.trace_id.should eq parent.trace_id
+    child.span_id.should_not eq parent.span_id
+    child.parent_id.should eq parent.span_id
+    child.trace_flags.should eq parent.trace_flags
+    child.is_remote.should be_true
+    OpenTelemetry::SpanContext.new.is_remote.should be_false
+    child["vendor"]?.should eq "state"
+    child["missing"]?.should be_nil
+  end
 end

@@ -9,6 +9,7 @@ module OpenTelemetry
         super(name, "counter", unit, description)
       end
 
+      # Metric recording is not implemented yet, so this accepts a measurement and discards it.
       def add(value : Int::Unsigned | Float, attributes : Hash(String, ValueTypes)? = nil, labels : Hash(String, String)? = nil)
       end
     end

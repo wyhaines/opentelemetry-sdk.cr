@@ -270,6 +270,7 @@ module OpenTelemetry
     instrumentation_scope
   end
 
+  # Global error handler hook. Errors are currently discarded.
   def self.handle_error(error)
   end
 

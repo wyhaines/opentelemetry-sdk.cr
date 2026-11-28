@@ -164,4 +164,43 @@ describe OpenTelemetry do
 
     OpenTelemetry.clock.should eq(original_clock)
   end
+
+  it "uses environment configuration when called without a block" do
+    checkout_config do
+      ENV["OTEL_SERVICE_NAME"] = "worker"
+      ENV["OTEL_TRACES_SAMPLER"] = "always_off"
+
+      configured = OpenTelemetry.configure
+      configured.service_name.should eq "worker"
+      configured.sampler.should be_a OpenTelemetry::Sampler::AlwaysOff
+      OpenTelemetry.provider.service_name.should eq configured.service_name
+      OpenTelemetry.provider.sampler.should eq configured.sampler
+    end
+  end
+
+  it "yields and returns the active tracer through the block alias" do
+    checkout_config do
+      active = OpenTelemetry.tracer
+      returned = OpenTelemetry.tracer do |tracer|
+        tracer.should be active
+        tracer.in_span("worker") do |span|
+          OpenTelemetry.current_span.should be span
+        end
+      end
+
+      returned.should be active
+      returned.output_stack.map(&.name).should eq ["worker"]
+    end
+  end
+
+  it "exposes the SDK instrumentation scope through the compatibility alias" do
+    scope = OpenTelemetry.instrumentation_library
+    scope.should eq OpenTelemetry.instrumentation_scope
+    scope.name.should eq OpenTelemetry::NAME
+    scope.version.should eq OpenTelemetry::SDK::VERSION
+  end
+
+  it "accepts errors through the global error handler hook" do
+    OpenTelemetry.handle_error(Exception.new("boom")).should be_nil
+  end
 end
