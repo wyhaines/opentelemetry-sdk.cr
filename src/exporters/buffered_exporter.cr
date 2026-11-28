@@ -14,12 +14,16 @@ module OpenTelemetry
       property batch_latency = 5
       property batch_interval = 0.05
 
+      private def batch_instant
+        Time.instant
+      end
+
       def loop_and_receive
         elements = [] of Elements
         elements_size = 0
-        mark = Time.instant
+        mark = batch_instant
         oldsize = 0
-        last_inspect = Time.instant
+        last_inspect = mark
         loop do
           # Consume elements into an internal buffer until the buffer is greater than
           # the threshold size for a processing batch, or there is nothing left to
@@ -29,21 +33,21 @@ module OpenTelemetry
             elements_size += element.size
           end
 
-          if oldsize != elements.size || (Time.instant - last_inspect).seconds > 1
+          if oldsize != elements.size || (batch_instant - last_inspect).total_seconds > 1
             oldsize = elements.size
-            last_inspect = Time.instant
+            last_inspect = batch_instant
             {% if flag? :DEBUG %}
-              puts "#{self.object_id} : #{elements.size} >= #{@batch_threshold} || #{(Time.instant - mark).seconds} >= #{@batch_latency}"
+              puts "#{self.object_id} : #{elements.size} >= #{@batch_threshold} || #{(batch_instant - mark).total_seconds} >= #{@batch_latency}"
             {% end %}
           end
           # If the internal buffer has reached the processing threshold size, or
           # if it has been longer than the batch_latency in seconds, then handle
           # each of the elements.
-          if elements.size >= @batch_threshold || (Time.instant - mark).seconds >= @batch_latency
+          if elements.size >= @batch_threshold || (batch_instant - mark).total_seconds >= @batch_latency
             handle(elements)
             elements.clear
             elements_size = 0
-            mark = Time.instant
+            mark = batch_instant
           end
 
           break if reaped?
