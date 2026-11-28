@@ -1,4 +1,5 @@
 require "./spec_helper"
+require "log/spec"
 
 describe OpenTelemetry do
   before_each do
@@ -200,7 +201,12 @@ describe OpenTelemetry do
     scope.version.should eq OpenTelemetry::SDK::VERSION
   end
 
-  it "accepts errors through the global error handler hook" do
-    OpenTelemetry.handle_error(Exception.new("boom")).should be_nil
+  it "logs errors passed to the global error handler hook" do
+    Log.capture("opentelemetry") do |logs|
+      OpenTelemetry.handle_error(Exception.new("boom")).should be_nil
+      logs.check(:error, "boom")
+      OpenTelemetry.handle_error("plain message")
+      logs.check(:error, "plain message")
+    end
   end
 end

@@ -270,8 +270,15 @@ module OpenTelemetry
     instrumentation_scope
   end
 
-  # Global error handler hook. Errors are currently discarded.
-  def self.handle_error(error)
+  # Global error handler hook. Errors are logged to the `opentelemetry` log
+  # source.
+  def self.handle_error(error) : Nil
+    log = ::Log.for("opentelemetry")
+    if error.is_a?(Exception)
+      log.error(exception: error) { error.message.to_s }
+    else
+      log.error { error.to_s }
+    end
   end
 
   def self.with_clock(clock : Clock, &)
