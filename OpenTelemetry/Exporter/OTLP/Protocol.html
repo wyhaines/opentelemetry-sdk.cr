@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
+<meta name="crystal_docs.project_name" content="opentelemetry-sdk">
+
+
+
+<link href="../../../css/style.css" rel="stylesheet" type="text/css" />
+<script type="text/javascript" src="../../../js/doc.js"></script>
+
+  <meta name="repository-name" content="opentelemetry-sdk">
+  <title>OpenTelemetry::Exporter::OTLP::Protocol - opentelemetry-sdk 1.0.0</title>
+  <script type="text/javascript">
+    CrystalDocs.base_path = "../../../";
+  </script>
+</head>
+<body>
+
+<svg class="hidden">
+  <symbol id="octicon-link" viewBox="0 0 16 16">
+    <path fill="currentColor" fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path>
+  </symbol>
+</svg>
+<input type="checkbox" id="sidebar-btn">
+<label for="sidebar-btn" id="sidebar-btn-label">
+  <svg class="open" xmlns="http://www.w3.org/2000/svg" height="2em" width="2em" viewBox="0 0 512 512"><title>Open Sidebar</title><path fill="currentColor" d="M80 96v64h352V96H80zm0 112v64h352v-64H80zm0 112v64h352v-64H80z"></path></svg>
+  <svg class="close" xmlns="http://www.w3.org/2000/svg" width="2em" height="2em" viewBox="0 0 512 512"><title>Close Sidebar</title><path fill="currentColor" d="m118.6 73.4-45.2 45.2L210.7 256 73.4 393.4l45.2 45.2L256 301.3l137.4 137.3 45.2-45.2L301.3 256l137.3-137.4-45.2-45.2L256 210.7Z"></path></svg>
+</label>
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="search-box">
+      <input type="search" class="search-input" placeholder="Search..." spellcheck="false" aria-label="Search">
+    </div>
+
+    <div class="project-summary">
+      <h1 class="project-name">
+        <a href="../../../index.html">
+          opentelemetry-sdk
+        </a>
+      </h1>
+
+      <span class="project-version">
+        1.0.0
+      </span>
+    </div>
+  </div>
+
+  <div class="search-results hidden">
+    <ul class="search-list"></ul>
+  </div>
+
+  <div class="types-list">
+    <ul>
+  
+  <li class="parent open current" data-id="opentelemetry-sdk/OpenTelemetry" data-name="opentelemetry">
+      <a href="../../../OpenTelemetry.html">OpenTelemetry</a>
+      
+        <ul>
+  
+  <li class="parent open current" data-id="opentelemetry-sdk/OpenTelemetry/Exporter" data-name="opentelemetry::exporter">
+      <a href="../../../OpenTelemetry/Exporter.html">Exporter</a>
+      
+        <ul>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Exporter/Console" data-name="opentelemetry::exporter::console">
+      <a href="../../../OpenTelemetry/Exporter/Console.html">Console</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Exporter/InMemory" data-name="opentelemetry::exporter::inmemory">
+      <a href="../../../OpenTelemetry/Exporter/InMemory.html">InMemory</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Exporter/Null" data-name="opentelemetry::exporter::null">
+      <a href="../../../OpenTelemetry/Exporter/Null.html">Null</a>
+      
+    </li>
+  
+  <li class="parent open current" data-id="opentelemetry-sdk/OpenTelemetry/Exporter/OTLP" data-name="opentelemetry::exporter::otlp">
+      <a href="../../../OpenTelemetry/Exporter/OTLP.html">OTLP</a>
+      
+        <ul>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/Exporter/OTLP/Compression" data-name="opentelemetry::exporter::otlp::compression">
+      <a href="../../../OpenTelemetry/Exporter/OTLP/Compression.html">Compression</a>
+      
+    </li>
+  
+  <li class=" current" data-id="opentelemetry-sdk/OpenTelemetry/Exporter/OTLP/Protocol" data-name="opentelemetry::exporter::otlp::protocol">
+      <a href="../../../OpenTelemetry/Exporter/OTLP/Protocol.html">Protocol</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class="parent " data-id="opentelemetry-sdk/OpenTelemetry/SDK" data-name="opentelemetry::sdk">
+      <a href="../../../OpenTelemetry/SDK.html">SDK</a>
+      
+        <ul>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Clock" data-name="opentelemetry::sdk::clock">
+      <a href="../../../OpenTelemetry/SDK/Clock.html">Clock</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Configuration" data-name="opentelemetry::sdk::configuration">
+      <a href="../../../OpenTelemetry/SDK/Configuration.html">Configuration</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Deadline" data-name="opentelemetry::sdk::deadline">
+      <a href="../../../OpenTelemetry/SDK/Deadline.html">Deadline</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Env" data-name="opentelemetry::sdk::env">
+      <a href="../../../OpenTelemetry/SDK/Env.html">Env</a>
+      
+    </li>
+  
+  <li class="parent " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Resources" data-name="opentelemetry::sdk::resources">
+      <a href="../../../OpenTelemetry/SDK/Resources.html">Resources</a>
+      
+        <ul>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Resources/Resource" data-name="opentelemetry::sdk::resources::resource">
+      <a href="../../../OpenTelemetry/SDK/Resources/Resource.html">Resource</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Result" data-name="opentelemetry::sdk::result">
+      <a href="../../../OpenTelemetry/SDK/Result.html">Result</a>
+      
+    </li>
+  
+  <li class="parent " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace" data-name="opentelemetry::sdk::trace">
+      <a href="../../../OpenTelemetry/SDK/Trace.html">Trace</a>
+      
+        <ul>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/AlwaysOffSampler" data-name="opentelemetry::sdk::trace::alwaysoffsampler">
+      <a href="../../../OpenTelemetry/SDK/Trace/AlwaysOffSampler.html">AlwaysOffSampler</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/AlwaysOnSampler" data-name="opentelemetry::sdk::trace::alwaysonsampler">
+      <a href="../../../OpenTelemetry/SDK/Trace/AlwaysOnSampler.html">AlwaysOnSampler</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/AlwaysRecordSampler" data-name="opentelemetry::sdk::trace::alwaysrecordsampler">
+      <a href="../../../OpenTelemetry/SDK/Trace/AlwaysRecordSampler.html">AlwaysRecordSampler</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/BatchSpanProcessor" data-name="opentelemetry::sdk::trace::batchspanprocessor">
+      <a href="../../../OpenTelemetry/SDK/Trace/BatchSpanProcessor.html">BatchSpanProcessor</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/Event" data-name="opentelemetry::sdk::trace::event">
+      <a href="../../../OpenTelemetry/SDK/Trace/Event.html">Event</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/ExportResult" data-name="opentelemetry::sdk::trace::exportresult">
+      <a href="../../../OpenTelemetry/SDK/Trace/ExportResult.html">ExportResult</a>
+      
+    </li>
+  
+  <li class="parent " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/IdGenerator" data-name="opentelemetry::sdk::trace::idgenerator">
+      <a href="../../../OpenTelemetry/SDK/Trace/IdGenerator.html">IdGenerator</a>
+      
+        <ul>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/IdGenerator/Chronological" data-name="opentelemetry::sdk::trace::idgenerator::chronological">
+      <a href="../../../OpenTelemetry/SDK/Trace/IdGenerator/Chronological.html">Chronological</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/LinkData" data-name="opentelemetry::sdk::trace::linkdata">
+      <a href="../../../OpenTelemetry/SDK/Trace/LinkData.html">LinkData</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/MultiSpanProcessor" data-name="opentelemetry::sdk::trace::multispanprocessor">
+      <a href="../../../OpenTelemetry/SDK/Trace/MultiSpanProcessor.html">MultiSpanProcessor</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/ParentBasedSampler" data-name="opentelemetry::sdk::trace::parentbasedsampler">
+      <a href="../../../OpenTelemetry/SDK/Trace/ParentBasedSampler.html">ParentBasedSampler</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/RandomIdGenerator" data-name="opentelemetry::sdk::trace::randomidgenerator">
+      <a href="../../../OpenTelemetry/SDK/Trace/RandomIdGenerator.html">RandomIdGenerator</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/ReadableSpan" data-name="opentelemetry::sdk::trace::readablespan">
+      <a href="../../../OpenTelemetry/SDK/Trace/ReadableSpan.html">ReadableSpan</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/ReadOnlyList" data-name="opentelemetry::sdk::trace::readonlylist(t)">
+      <a href="../../../OpenTelemetry/SDK/Trace/ReadOnlyList.html">ReadOnlyList</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/ReadWriteSpan" data-name="opentelemetry::sdk::trace::readwritespan">
+      <a href="../../../OpenTelemetry/SDK/Trace/ReadWriteSpan.html">ReadWriteSpan</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/Sampler" data-name="opentelemetry::sdk::trace::sampler">
+      <a href="../../../OpenTelemetry/SDK/Trace/Sampler.html">Sampler</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SamplingDecision" data-name="opentelemetry::sdk::trace::samplingdecision">
+      <a href="../../../OpenTelemetry/SDK/Trace/SamplingDecision.html">SamplingDecision</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SamplingResult" data-name="opentelemetry::sdk::trace::samplingresult">
+      <a href="../../../OpenTelemetry/SDK/Trace/SamplingResult.html">SamplingResult</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SimpleSpanProcessor" data-name="opentelemetry::sdk::trace::simplespanprocessor">
+      <a href="../../../OpenTelemetry/SDK/Trace/SimpleSpanProcessor.html">SimpleSpanProcessor</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SpanData" data-name="opentelemetry::sdk::trace::spandata">
+      <a href="../../../OpenTelemetry/SDK/Trace/SpanData.html">SpanData</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SpanExporter" data-name="opentelemetry::sdk::trace::spanexporter">
+      <a href="../../../OpenTelemetry/SDK/Trace/SpanExporter.html">SpanExporter</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SpanLimits" data-name="opentelemetry::sdk::trace::spanlimits">
+      <a href="../../../OpenTelemetry/SDK/Trace/SpanLimits.html">SpanLimits</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/SpanProcessor" data-name="opentelemetry::sdk::trace::spanprocessor">
+      <a href="../../../OpenTelemetry/SDK/Trace/SpanProcessor.html">SpanProcessor</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/TraceIdRatioBasedSampler" data-name="opentelemetry::sdk::trace::traceidratiobasedsampler">
+      <a href="../../../OpenTelemetry/SDK/Trace/TraceIdRatioBasedSampler.html">TraceIdRatioBasedSampler</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/Tracer" data-name="opentelemetry::sdk::trace::tracer">
+      <a href="../../../OpenTelemetry/SDK/Trace/Tracer.html">Tracer</a>
+      
+    </li>
+  
+  <li class=" " data-id="opentelemetry-sdk/OpenTelemetry/SDK/Trace/TracerProvider" data-name="opentelemetry::sdk::trace::tracerprovider">
+      <a href="../../../OpenTelemetry/SDK/Trace/TracerProvider.html">TracerProvider</a>
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+      
+    </li>
+  
+</ul>
+
+  </div>
+</div>
+
+
+<div class="main-content">
+<h1 class="type-name">
+
+  <span class="kind">
+    enum
+  </span> OpenTelemetry::<wbr>Exporter::<wbr>OTLP::<wbr>Protocol
+
+</h1>
+
+
+
+
+
+  <h2>
+    <a id="overview" class="anchor" href="#overview">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Overview
+  </h2>
+
+  <p>OTLP/HTTP request and response encoding.
+Concurrency: immutable.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2>
+    <a id="defined-in" class="anchor" href="#defined-in">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Defined in:
+  </h2>
+  
+    
+      exporter/otlp/options.cr
+    
+    <br/>
+  
+
+
+
+  
+    <h2>
+      <a id="enum-members" class="anchor" href="#enum-members">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+      Enum Members
+    </h2>
+  
+  <dl>
+    
+      <dt class="entry-const" id="HttpProtobuf">
+        <strong>HttpProtobuf</strong> = <code><span class="n">0</span></code>
+      </dt>
+      
+    
+      <dt class="entry-const" id="HttpJson">
+        <strong>HttpJson</strong> = <code><span class="n">1</span></code>
+      </dt>
+      
+    
+  </dl>
+
+
+
+  
+
+  
+
+  
+
+  
+  <h2>
+    <a id="instance-method-summary" class="anchor" href="#instance-method-summary">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Instance Method Summary
+  </h2>
+  <ul class="list-summary">
+    
+      <li class="entry-summary">
+        <a href="#http_json%3F-instance-method" class="signature"><strong>#http_json?</strong></a>
+        
+          <div class="summary"><p>Returns <code>true</code> if this enum value equals <code><a href="../../../OpenTelemetry/Exporter/OTLP/Protocol.html#HttpJson">HttpJson</a></code></p></div>
+        
+      </li>
+    
+      <li class="entry-summary">
+        <a href="#http_protobuf%3F-instance-method" class="signature"><strong>#http_protobuf?</strong></a>
+        
+          <div class="summary"><p>Returns <code>true</code> if this enum value equals <code><a href="../../../OpenTelemetry/Exporter/OTLP/Protocol.html#HttpProtobuf">HttpProtobuf</a></code></p></div>
+        
+      </li>
+    
+  </ul>
+
+
+
+  <div class="methods-inherited">
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+      
+
+
+      
+
+
+      
+
+
+      
+
+
+    
+  </div>
+
+  
+
+  
+
+  
+
+  
+  <h2>
+    <a id="instance-method-detail" class="anchor" href="#instance-method-detail">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>
+    Instance Method Detail
+  </h2>
+  
+    <div class="entry-detail" id="http_json?-instance-method">
+      <div class="signature">
+        
+        def <strong>http_json?</strong>
+
+        <a class="method-permalink" href="#http_json%3F-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Returns <code>true</code> if this enum value equals <code><a href="../../../OpenTelemetry/Exporter/OTLP/Protocol.html#HttpJson">HttpJson</a></code></p>
+        </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
+    <div class="entry-detail" id="http_protobuf?-instance-method">
+      <div class="signature">
+        
+        def <strong>http_protobuf?</strong>
+
+        <a class="method-permalink" href="#http_protobuf%3F-instance-method">#</a>
+      </div>
+      
+        <div class="doc">
+          
+          <p>Returns <code>true</code> if this enum value equals <code><a href="../../../OpenTelemetry/Exporter/OTLP/Protocol.html#HttpProtobuf">HttpProtobuf</a></code></p>
+        </div>
+      
+      <br/>
+      <div>
+        
+      </div>
+    </div>
+  
+
+
+
+</div>
+
+</body>
+</html>
