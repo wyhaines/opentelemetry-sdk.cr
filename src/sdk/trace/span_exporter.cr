@@ -6,7 +6,8 @@ module OpenTelemetry::SDK::Trace
     Failure
   end
 
-  # Delivers finished spans. Export must return by the earlier of its own deadline and the supplied deadline.
+  # Delivers finished spans. Export must return by the earlier of its own deadline
+  # and the supplied deadline. Synchronous Console writes are exempt from this bound.
   # Concurrency: a processor serializes exports. Flush and shutdown must support concurrent and reentrant use.
   abstract class SpanExporter
     abstract def export(spans : Array(SpanData), deadline : SDK::Deadline) : ExportResult

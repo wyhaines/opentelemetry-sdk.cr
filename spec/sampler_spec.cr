@@ -58,6 +58,20 @@ private def sample(sampler : SDKTrace::Sampler, context = Context.root, trace_id
 end
 
 describe SDKTrace::Sampler do
+  it "snapshots sampling result attributes including nested bytes" do
+    bytes = Bytes[1, 2]
+    input = {"nested" => [bytes]}
+    result = SDKTrace::SamplingResult.new(:record_and_sample, STATE, input)
+    input.clear
+    bytes[0] = 9_u8
+
+    expected = Attributes.from({"nested" => [Bytes[1, 2]]})
+    result.attributes.should eq(expected)
+    copy = result.attributes["nested"]?.try(&.[0]?).try(&.as_bytes?) || fail("expected nested bytes")
+    copy[1] = 9_u8
+    result.attributes.should eq(expected)
+  end
+
   it "drops after shutdown and never repeats delegate cleanup" do
     root = RecordingSampler.new("root", :drop)
     context = parent_context(valid: false)

@@ -25,4 +25,12 @@ describe "API and SDK load order" do
     OpenTelemetry.registration.tracer_provider.should be_a(APITrace::NoopTracerProvider)
     OpenTelemetry.propagator.should be_a(OpenTelemetry::Propagation::Noop)
   end
+
+  it "publishes the tracing stack without the legacy metrics and Logs types" do
+    {% for namespace in [OpenTelemetry, OpenTelemetry::API, OpenTelemetry::SDK] %}
+      {% for name in %w[MeterProvider Meter Counter LogProvider LogRecord Log] %}
+        {{ namespace.has_constant?(name.id) }}.should be_false
+      {% end %}
+    {% end %}
+  end
 end

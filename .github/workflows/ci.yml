@@ -18,9 +18,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        crystal: ["1.19.0", latest]
+        include:
+          - crystal: "1.19.0"
+            runtime: default
+            flags: ""
+          - crystal: "1.19.0"
+            runtime: execution contexts
+            flags: "-Dpreview_mt -Dexecution_context"
+          - crystal: "1.22.3"
+            runtime: default
+            flags: ""
 
-    name: Crystal ${{ matrix.crystal }}
+    name: Crystal ${{ matrix.crystal }} (${{ matrix.runtime }})
     steps:
       - uses: actions/checkout@v7
       - name: Install dependencies
@@ -28,7 +37,11 @@ jobs:
       - name: Run tests
         env:
           LOG_LEVEL: trace
-        run: crystal spec -t -s
+        run: crystal spec -t -s ${{ matrix.flags }}
+      - name: Check documentation examples
+        env:
+          CRYSTAL_FLAGS: ${{ matrix.flags }}
+        run: bash scripts/check-readme.sh
       - name: Linting
         run: crystal tool format --check
       - name: Run Ameba

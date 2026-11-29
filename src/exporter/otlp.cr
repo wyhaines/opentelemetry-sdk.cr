@@ -20,10 +20,10 @@ require "./otlp/json_decoder"
 
 module OpenTelemetry::Exporter
   # Exports spans using OTLP over HTTP/1.1 with protobuf or JSON.
-  # Concurrency: the processor serializes exports. Flush and shutdown are safe during export.
   #
   # A hostname lookup can overrun the export timeout on Crystal runtimes without
   # execution contexts. IP literals and reused connections bypass name lookup.
+  # Concurrency: the processor serializes exports. Flush and shutdown are safe during export.
   class OTLP
     private alias ExportResult = SDK::Trace::ExportResult
 

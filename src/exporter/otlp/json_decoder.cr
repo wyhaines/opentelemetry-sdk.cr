@@ -3,10 +3,10 @@ require "../../proto/trace_service.pb"
 require "../../proto/google_rpc_status.pb"
 
 class OpenTelemetry::Exporter::OTLP
-  # Reads OTLP/HTTP success responses and status messages from JSON.
-  # Concurrency: stateless and safe for concurrent use with separate inputs.
   # :nodoc:
   # Internal codec outside the SDK 1.0 API.
+  # Reads OTLP/HTTP success responses and status messages from JSON.
+  # Concurrency: stateless and safe for concurrent use with separate inputs.
   module JsonDecoder
     private alias Response = ::OpenTelemetry::Proto::Collector::Trace::V1::ExportTraceServiceResponse
     private alias PartialSuccess = ::OpenTelemetry::Proto::Collector::Trace::V1::ExportTracePartialSuccess

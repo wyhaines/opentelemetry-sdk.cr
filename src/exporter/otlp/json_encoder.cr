@@ -2,10 +2,10 @@ require "base64"
 require "json"
 
 class OpenTelemetry::Exporter::OTLP
-  # Encodes finished spans as OTLP JSON for TracesData or ExportTraceServiceRequest.
-  # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
   # :nodoc:
   # Internal codec outside the SDK 1.0 API.
+  # Encodes finished spans as OTLP JSON for TracesData or ExportTraceServiceRequest.
+  # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
   module JsonEncoder
     # Returns one JSON object and reports any spans dropped during encoding.
     # Returns nil when encoding fails for the entire request.

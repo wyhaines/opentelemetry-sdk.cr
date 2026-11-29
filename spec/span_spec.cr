@@ -12,6 +12,45 @@ private class SteppedSDKClock < SDK::Clock
 end
 
 describe "SDK spans" do
+  it "ends a parent independently, retains its activation, and exports each span once" do
+    exporter = OpenTelemetry::Exporter::InMemory.new
+    provider = SDKTrace::TracerProvider.new(span_processors: [SDKTrace::SimpleSpanProcessor.new(exporter)])
+    tracer = provider.tracer("library")
+
+    Context.with(Context.root) do
+      previous = APITrace.current_span
+      parent = tracer.start_span("parent")
+      APITrace.current_span.should be(previous)
+      APITrace.with_span(parent) do
+        child = tracer.start_span("child")
+        APITrace.current_span.should be(parent)
+        parent.end
+        parent.end
+        APITrace.current_span.should be(parent)
+        child.recording?.should be_true
+        exporter.finished_spans.map(&.name).should eq(["parent"])
+        child.end
+      end
+      APITrace.current_span.should be(previous)
+      tracer.start_span("next root").end
+    end
+
+    provider.force_flush.success?.should be_true
+    exporter.finished_spans.map(&.name).should eq(["parent", "child", "next root"])
+  ensure
+    provider.try &.shutdown
+  end
+
+  it "keeps span parentage read-only and returns nil for an absent SDK attribute" do
+    span = SDKTrace::TracerProvider.new.tracer("library").start_span("span")
+    span.responds_to?(:"parent=").should be_false
+    span.responds_to?(:"context=").should be_false
+    span.responds_to?(:"span_context=").should be_false
+    span.responds_to?(:"is_recording=").should be_false
+    span.responds_to?(:"[]").should be_false
+    span.as(SDKTrace::ReadWriteSpan).attribute?("missing").should be_nil
+  end
+
   it "creates new roots and takes child identity and tracestate from the chosen context" do
     provider = SDKTrace::TracerProvider.new
     tracer = provider.tracer("library")

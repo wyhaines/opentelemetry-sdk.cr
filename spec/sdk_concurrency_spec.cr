@@ -1,6 +1,31 @@
 require "./support/tracing"
 
 describe "SDK concurrency" do
+  it "runs overlapping in_span blocks on the same tracer" do
+    tracer = SDKTrace::TracerProvider.new.tracer("shared")
+    first_started = Channel(Nil).new(1)
+    release_first = Channel(Nil).new
+    completed = Channel(String).new(2)
+    start_trace_worker("first block") do
+      result = tracer.in_span("first") do
+        first_started.send(nil)
+        release_first.receive?
+        "first"
+      end
+      completed.send(result)
+    end
+    receive_trace_signal(first_started)
+
+    start_trace_worker("second block") do
+      completed.send(tracer.in_span("second") { "second" })
+    end
+    receive_trace_signal(completed).should eq("second")
+    release_first.close
+    receive_trace_signal(completed).should eq("first")
+  ensure
+    release_first.try &.close
+  end
+
   it "publishes concurrent processor additions and one cached tracer" do
     provider = SDKTrace::TracerProvider.new
     ready = Channel(Nil).new(4)

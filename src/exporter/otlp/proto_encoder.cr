@@ -1,10 +1,10 @@
 require "../../proto/trace_service.pb"
 
 class OpenTelemetry::Exporter::OTLP
-  # Encodes finished spans as a binary OTLP ExportTraceServiceRequest.
-  # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
   # :nodoc:
   # Internal codec outside the SDK 1.0 API.
+  # Encodes finished spans as a binary OTLP ExportTraceServiceRequest.
+  # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
   module ProtoEncoder
     private alias Common = ::OpenTelemetry::Proto::Common::V1
     private alias Resource = ::OpenTelemetry::Proto::Resource::V1::Resource

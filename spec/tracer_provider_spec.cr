@@ -17,6 +17,28 @@ private class LifecycleProbeIds < SDKTrace::IdGenerator
 end
 
 describe SDKTrace::TracerProvider do
+  it "passes a single force-flush budget to all registered processors" do
+    first = TraceProbeProcessor.new
+    second = TraceProbeProcessor.new
+    budgets = [] of Time::Span
+    first.flush_callback = ->(budget : Time::Span?) do
+      budgets << (budget || fail("expected a finite budget"))
+      sleep 10.milliseconds
+      SDK::Result::Failure
+    end
+    second.flush_callback = ->(budget : Time::Span?) do
+      budgets << (budget || fail("expected a finite budget"))
+      SDK::Result::Success
+    end
+    provider = SDKTrace::TracerProvider.new(span_processors: [first, second])
+    provider.force_flush(1.second).should eq(SDK::Result::Failure)
+    budgets.size.should eq(2)
+    budgets.first.should be <= 1.second
+    budgets.last.should be < budgets.first
+  ensure
+    provider.try &.shutdown
+  end
+
   [:trace_id, :span_id].each do |phase|
     it "does not start a recording span when retirement wins during #{phase}" do
       entered = Channel(Nil).new(1)

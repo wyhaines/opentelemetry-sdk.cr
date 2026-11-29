@@ -208,6 +208,10 @@ describe "SDK environment configuration" do
       end
     end
     ENV["OTEL_TRACES_SAMPLER"] = "traceidratio"
+    ENV.delete("OTEL_TRACES_SAMPLER_ARG")
+    collect_diagnostics do
+      OpenTelemetry.configure.sampler.description.should eq("TraceIdRatioBased{1.0}")
+    end.should be_empty
     %w[-0.1 1.01 NaN Infinity bad 0.5junk].each do |raw|
       assert_env_warnings({"OTEL_TRACES_SAMPLER_ARG" => raw}) do
         OpenTelemetry.configure.sampler.description.should eq("TraceIdRatioBased{1.0}")

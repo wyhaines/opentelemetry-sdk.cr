@@ -3,6 +3,23 @@ require "./spec_helper"
 private alias Resource = SDK::Resources::Resource
 
 describe Resource do
+  it "shares the provider resource across tracers and preserves it through export" do
+    exporter = OpenTelemetry::Exporter::InMemory.new
+    attributes = {"service.name" => "spec", "region" => "local"}
+    resource = Resource.create(attributes, schema_url: "test-schema")
+    provider = SDKTrace::TracerProvider.new(resource: resource,
+      span_processors: [SDKTrace::SimpleSpanProcessor.new(exporter)])
+    attributes.clear
+
+    provider.tracer("first").start_span("one").end
+    provider.tracer("second").start_span("two").end
+    provider.resource.attributes.should eq(Attributes.from({"service.name" => "spec", "region" => "local"}))
+    provider.resource.schema_url.should eq("test-schema")
+    exporter.finished_spans.map(&.resource).should eq([provider.resource, provider.resource])
+  ensure
+    provider.try &.shutdown
+  end
+
   it "merges immutable attributes with updating values winning" do
     original = Resource.create({"service.name" => "old", "a" => 1}, "schema")
     updating = Resource.create({"service.name": "new", "b": 2})
