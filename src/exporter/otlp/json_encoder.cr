@@ -5,8 +5,16 @@ class OpenTelemetry::Exporter::OTLP
   # Encodes finished spans as OTLP JSON for TracesData or ExportTraceServiceRequest.
   # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
   module JsonEncoder
-    # Returns one JSON object. Reports encoding errors and returns nil on failure.
+    # Returns one JSON object and reports any spans dropped during encoding.
+    # Returns nil when encoding fails for the entire request.
     def self.encode(spans : Array(SDK::Trace::SpanData)) : String?
+      Encoding.encode_with_isolation(spans, "JSON") { |batch| encode_batch(batch) }
+    rescue ex
+      OpenTelemetry.handle_error(ex, "Could not encode OTLP JSON")
+      nil
+    end
+
+    private def self.encode_batch(spans : Array(SDK::Trace::SpanData)) : String
       resources = Encoding.group_spans(spans)
       JSON.build do |json|
         json.object do
@@ -19,9 +27,6 @@ class OpenTelemetry::Exporter::OTLP
           end
         end
       end
-    rescue ex
-      OpenTelemetry.handle_error(ex, "Could not encode OTLP JSON")
-      nil
     end
 
     private def self.write_resource_spans(json, resource, scopes) : Nil
@@ -132,7 +137,7 @@ class OpenTelemetry::Exporter::OTLP
 
     private def self.write_any_value(json, value : AnyValue) : Nil
       json.object do
-        case raw = value.unwrap
+        case raw = Encoding.unwrap_attribute(value)
         when Bool
           json.field("boolValue", raw)
         when Int64
@@ -168,7 +173,9 @@ class OpenTelemetry::Exporter::OTLP
     end
 
     private def self.write_string(json, field, value : String?) : Nil
-      json.field(field, value) unless value.nil? || value.empty?
+      if string = Encoding.nonempty_string(value)
+        json.field(field, string)
+      end
     end
 
     private def self.write_timestamp(json, field, time : Time) : Nil

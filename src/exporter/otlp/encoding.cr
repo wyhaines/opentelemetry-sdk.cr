@@ -3,6 +3,26 @@ module OpenTelemetry::Exporter
   # Concurrency: the codecs keep no shared mutable state.
   abstract class OTLP < SDK::Trace::SpanExporter
     private module Encoding
+      def self.encode_with_isolation(spans : Array(SDK::Trace::SpanData), format : String, &)
+        yield spans
+      rescue ex
+        # Retry through the complete encoder to catch failures during serialization.
+        first_span_error = nil
+        remaining = spans.select do |span|
+          yield [span]
+          true
+        rescue error
+          first_span_error ||= error
+          false
+        end
+        raise ex unless first_span_error
+
+        dropped = spans.size - remaining.size
+        noun = dropped == 1 ? "span" : "spans"
+        OpenTelemetry.handle_error(first_span_error, "Dropped #{dropped} #{noun} while encoding OTLP #{format}")
+        yield remaining unless remaining.empty?
+      end
+
       def self.group_spans(spans : Array(SDK::Trace::SpanData))
         resources = {} of SDK::Resources::Resource => Hash(InstrumentationScope, Array(SDK::Trace::SpanData))
         spans.each do |span|
@@ -20,8 +40,18 @@ module OpenTelemetry::Exporter
         time.to_unix_ns.to_u64
       end
 
-      def self.nonempty(value : String?) : String?
-        value unless value.nil? || value.empty?
+      def self.scrub(value : String) : String
+        value.valid_encoding? ? value : value.scrub
+      end
+
+      def self.nonempty_string(value : String?) : String?
+        scrub(value) unless value.nil? || value.empty?
+      end
+
+      def self.unwrap_attribute(value : AnyValue)
+        raw = value.unwrap
+        # The OTLP AnyValue mapping preserves invalid UTF-8 as the original bytes.
+        raw.is_a?(String) && !raw.valid_encoding? ? raw.to_slice : raw
       end
     end
   end

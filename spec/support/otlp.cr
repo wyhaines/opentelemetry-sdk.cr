@@ -3,14 +3,24 @@ require "./tracing"
 private alias Resource = SDK::Resources::Resource
 private alias Scope = OpenTelemetry::InstrumentationScope
 
+OTLP_INVALID_UTF8 = String.new(Bytes[0x61, 0xff, 0x62])
+
+struct OpenTelemetry::Trace::TraceState
+  # Inject invalid state at the encoder boundary. The API only accepts printable ASCII.
+  def self.otlp_spec_state(value : String) : self
+    new([{"vendor", value}])
+  end
+end
+
 def otlp_span(name = "operation", *, resource = Resource::EMPTY, scope = Scope.new("fixture"),
               start_time = Time.unix(1_700_000_000) + 123_456_789.nanoseconds,
-              detailed = false, status : APITrace::Status = APITrace::Status::UNSET) : SDKTrace::SpanData
+              detailed = false, status : APITrace::Status = APITrace::Status::UNSET,
+              attributes : Attributes? = nil, event_name = "event", trace_state : APITrace::TraceState? = nil) : SDKTrace::SpanData
   trace_id = APITrace::TraceId.new(0x0102030405060708_u64, 0x90abcdef12345678_u64)
   span_context = APITrace::SpanContext.new(
     trace_id: trace_id, span_id: APITrace::SpanId.new(0x1234567890abcdef_u64),
     trace_flags: APITrace::TraceFlags.new(0x83_u8),
-    trace_state: detailed ? APITrace::TraceState.parse("vendor=value,other=state") : APITrace::TraceState::EMPTY)
+    trace_state: trace_state || (detailed ? APITrace::TraceState.parse("vendor=value,other=state") : APITrace::TraceState::EMPTY))
   parent = APITrace::SpanContext.new(
     trace_id: trace_id, span_id: APITrace::SpanId.new(0x010203040506abcd_u64),
     trace_flags: APITrace::TraceFlags::Sampled,
@@ -18,7 +28,7 @@ def otlp_span(name = "operation", *, resource = Resource::EMPTY, scope = Scope.n
   events = [] of SDKTrace::Event
   links = [] of SDKTrace::LinkData
   if detailed
-    events << SDKTrace::Event.new("event", start_time + 1.nanosecond, Attributes.from({count: 7}), 2_u32)
+    events << SDKTrace::Event.new(event_name, start_time + 1.nanosecond, Attributes.from({count: 7}), 2_u32)
     links << SDKTrace::LinkData.new(parent, Attributes.from({rel: "follows"}), 3_u32)
     links << SDKTrace::LinkData.new(span_context, Attributes::EMPTY)
   end
@@ -27,7 +37,7 @@ def otlp_span(name = "operation", *, resource = Resource::EMPTY, scope = Scope.n
     name: name, kind: :server, span_context: span_context, start_time: start_time,
     end_time: start_time + 2.nanoseconds, parent_span_context: detailed ? parent : APITrace::SpanContext::INVALID,
     resource: resource, instrumentation_scope: scope, status: status,
-    attributes: detailed ? otlp_attributes : Attributes::EMPTY, dropped_attributes_count: detailed ? 4_u32 : 0_u32,
+    attributes: attributes || (detailed ? otlp_attributes : Attributes::EMPTY), dropped_attributes_count: detailed ? 4_u32 : 0_u32,
     events: SDKTrace::ReadOnlyList.new(events), dropped_events_count: detailed ? 5_u32 : 0_u32,
     links: SDKTrace::ReadOnlyList.new(links), dropped_links_count: detailed ? 6_u32 : 0_u32)
 end

@@ -21,6 +21,10 @@ private def otlp_spans(scope : Trace::ScopeSpans) : Array(Trace::Span)
   scope.spans || fail "expected spans"
 end
 
+private def decode_otlp_span(span : SDKTrace::SpanData) : Trace::Span
+  otlp_spans(otlp_scopes(decode_otlp_resources(otlp_bytes([span])).first).first).first
+end
+
 describe ProtoEncoder do
   it "groups spans by equal resources and scopes, with schema URLs and attributes" do
     resources = decode_otlp_resources(otlp_bytes(otlp_batch))
@@ -119,11 +123,97 @@ describe ProtoEncoder do
     values["empty-map"].kvlist_value.should_not be_nil
   end
 
-  it "reports unrepresentable timestamps and returns no body" do
+  it "preserves the original bytes of invalid UTF-8 attribute strings" do
+    attributes = Attributes.from({bad: OTLP_INVALID_UTF8, good: "café"})
+    span = decode_otlp_span(otlp_span(attributes: attributes))
+    bad, good = span.attributes || fail "expected span attributes"
+    bad.value.try(&.bytes_value).should eq(Bytes[0x61, 0xff, 0x62])
+    bad.value.try(&.string_value).should be_nil
+    good.value.try(&.string_value).should eq("café")
+  end
+
+  it "preserves invalid UTF-8 values nested in arrays and maps and scrubs map keys" do
+    invalid = OTLP_INVALID_UTF8
+    attributes = Attributes.from({nested: [invalid, {invalid => invalid}]})
+    span = decode_otlp_span(otlp_span(attributes: attributes))
+    array = span.attributes.try(&.first.value).try(&.array_value)
+    direct, map = array.try(&.values) || fail "expected array values"
+    direct.bytes_value.should eq(Bytes[0x61, 0xff, 0x62])
+    entry = map.kvlist_value.try(&.values).try(&.first) || fail "expected map entry"
+    entry.key.should eq("a�b")
+    entry.value.try(&.bytes_value).should eq(Bytes[0x61, 0xff, 0x62])
+  end
+
+  it "scrubs invalid UTF-8 in span names" do
+    decode_otlp_span(otlp_span(OTLP_INVALID_UTF8)).name.should eq("a�b")
+  end
+
+  it "scrubs invalid UTF-8 in attribute keys" do
+    attributes = Attributes.from({OTLP_INVALID_UTF8 => "value"})
+    span = decode_otlp_span(otlp_span(attributes: attributes))
+    span.attributes.try(&.first.key).should eq("a�b")
+  end
+
+  it "scrubs invalid UTF-8 in event names" do
+    span = decode_otlp_span(otlp_span(detailed: true, event_name: OTLP_INVALID_UTF8))
+    span.events.try(&.first.name).should eq("a�b")
+  end
+
+  it "scrubs invalid UTF-8 in status descriptions" do
+    span = decode_otlp_span(otlp_span(status: APITrace::Status.error(OTLP_INVALID_UTF8)))
+    span.status.try(&.message).should eq("a�b")
+  end
+
+  it "scrubs invalid UTF-8 in scope and resource strings" do
+    invalid = OTLP_INVALID_UTF8
+    resource = SDK::Resources::Resource.create({invalid => invalid}, schema_url: invalid)
+    scope = OpenTelemetry::InstrumentationScope.new(invalid, version: invalid, schema_url: invalid, attributes: {invalid => invalid})
+    group = decode_otlp_resources(otlp_bytes([otlp_span(resource: resource, scope: scope)])).first
+    group.schema_url.should eq("a�b")
+    scope_group = otlp_scopes(group).first
+    scope_group.schema_url.should eq("a�b")
+    wire_scope = scope_group.scope || fail "expected scope"
+    wire_scope.name.should eq("a�b")
+    wire_scope.version.should eq("a�b")
+    [group.resource.try(&.attributes), wire_scope.attributes].each do |attributes|
+      entry = attributes.try(&.first) || fail "expected metadata attribute"
+      entry.key.should eq("a�b")
+      entry.value.try(&.bytes_value).should eq(Bytes[0x61, 0xff, 0x62])
+    end
+  end
+
+  it "scrubs invalid UTF-8 in span and link tracestate" do
+    trace_state = APITrace::TraceState.otlp_spec_state(OTLP_INVALID_UTF8)
+    span = decode_otlp_span(otlp_span(detailed: true, trace_state: trace_state))
+    span.trace_state.should eq("vendor=a�b")
+    span.links.try(&.last.trace_state).should eq("vendor=a�b")
+  end
+
+  it "keeps encodable spans in a mixed batch and reports the number dropped" do
+    bad_resource = SDK::Resources::Resource.create({service: "bad"})
+    spans = [
+      otlp_span("café"),
+      otlp_span("bad timestamp", start_time: Time.unix(-1)),
+      otlp_span(OTLP_INVALID_UTF8),
+      otlp_span("other bad timestamp", resource: bad_resource, start_time: Time.unix(-1)),
+      otlp_span("last"),
+    ]
+    diagnostics = collect_diagnostics do
+      resources = decode_otlp_resources(otlp_bytes(spans))
+      resources.size.should eq(1)
+      otlp_spans(otlp_scopes(resources.first).first).map(&.name).should eq(["café", "a�b", "last"])
+    end
+    diagnostics.size.should eq(1)
+    diagnostics.first[0].should be_a(OverflowError)
+    diagnostics.first[1].should eq("Dropped 2 spans while encoding OTLP protobuf")
+  end
+
+  it "returns no body when all spans fail to encode" do
     diagnostics = collect_diagnostics do
       ProtoEncoder.encode([otlp_span(start_time: Time.unix(-1))]).should be_nil
     end
     diagnostics.size.should eq(1)
     diagnostics.first[0].should be_a(OverflowError)
+    diagnostics.first[1].should eq("Dropped 1 span while encoding OTLP protobuf")
   end
 end

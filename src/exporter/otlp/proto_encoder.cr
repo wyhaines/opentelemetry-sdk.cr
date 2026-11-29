@@ -9,24 +9,29 @@ class OpenTelemetry::Exporter::OTLP
     private alias Trace = ::OpenTelemetry::Proto::Trace::V1
     private alias Request = ::OpenTelemetry::Proto::Collector::Trace::V1::ExportTraceServiceRequest
 
-    # Returns the request bytes. Reports encoding errors and returns nil on failure.
+    # Returns the request bytes and reports any spans dropped during encoding.
+    # Returns nil when encoding fails for the entire request.
     def self.encode(spans : Array(SDK::Trace::SpanData)) : Bytes?
+      Encoding.encode_with_isolation(spans, "protobuf") { |batch| encode_batch(batch) }
+    rescue ex
+      OpenTelemetry.handle_error(ex, "Could not encode OTLP protobuf")
+      nil
+    end
+
+    private def self.encode_batch(spans : Array(SDK::Trace::SpanData)) : Bytes
       groups = Encoding.group_spans(spans).map do |resource, scopes|
         scope_spans = scopes.map do |scope, batch|
           Trace::ScopeSpans.new(
             scope: Common::InstrumentationScope.new(
-              name: scope.name, version: Encoding.nonempty(scope.version), attributes: attributes(scope.attributes)),
+              name: Encoding.scrub(scope.name), version: Encoding.nonempty_string(scope.version), attributes: attributes(scope.attributes)),
             spans: batch.map { |span| encode_span(span) },
-            schema_url: Encoding.nonempty(scope.schema_url))
+            schema_url: Encoding.nonempty_string(scope.schema_url))
         end
         Trace::ResourceSpans.new(
           resource: Resource.new(attributes: attributes(resource.attributes)),
-          scope_spans: scope_spans, schema_url: resource.schema_url)
+          scope_spans: scope_spans, schema_url: Encoding.nonempty_string(resource.schema_url))
       end
       Request.new(resource_spans: groups).to_protobuf.to_slice
-    rescue ex
-      OpenTelemetry.handle_error(ex, "Could not encode OTLP protobuf")
-      nil
     end
 
     private def self.encode_span(span : SDK::Trace::SpanData) : Trace::Span
@@ -35,10 +40,10 @@ class OpenTelemetry::Exporter::OTLP
       Trace::Span.new(
         trace_id: context.trace_id.bytes,
         span_id: context.span_id.bytes,
-        trace_state: Encoding.nonempty(context.trace_state.to_header),
+        trace_state: Encoding.nonempty_string(context.trace_state.to_header),
         parent_span_id: parent.valid? ? parent.span_id.bytes : nil,
         flags: Encoding.flags(context.trace_flags, parent.remote?),
-        name: span.name,
+        name: Encoding.scrub(span.name),
         kind: Trace::Span::SpanKind.new(span.kind.value + 1),
         start_time_unix_nano: Encoding.timestamp(span.start_time),
         end_time_unix_nano: span.end_time.try { |time| Encoding.timestamp(time) },
@@ -54,7 +59,7 @@ class OpenTelemetry::Exporter::OTLP
     private def self.encode_event(event : SDK::Trace::Event) : Trace::Span::Event
       Trace::Span::Event.new(
         time_unix_nano: Encoding.timestamp(event.timestamp),
-        name: event.name,
+        name: Encoding.scrub(event.name),
         attributes: attributes(event.attributes),
         dropped_attributes_count: event.dropped_attributes_count)
     end
@@ -64,7 +69,7 @@ class OpenTelemetry::Exporter::OTLP
       Trace::Span::Link.new(
         trace_id: context.trace_id.bytes,
         span_id: context.span_id.bytes,
-        trace_state: Encoding.nonempty(context.trace_state.to_header),
+        trace_state: Encoding.nonempty_string(context.trace_state.to_header),
         attributes: attributes(link.attributes),
         dropped_attributes_count: link.dropped_attributes_count,
         flags: Encoding.flags(context.trace_flags, context.remote?))
@@ -75,15 +80,15 @@ class OpenTelemetry::Exporter::OTLP
 
       Trace::Status.new(
         code: Trace::Status::StatusCode.new(status.code.value),
-        message: Encoding.nonempty(status.description))
+        message: Encoding.nonempty_string(status.description))
     end
 
     private def self.attributes(entries : Attributes | Hash(String, AnyValue)) : Array(Common::KeyValue)
-      entries.map { |key, value| Common::KeyValue.new(key: key, value: any_value(value)) }
+      entries.map { |key, value| Common::KeyValue.new(key: Encoding.scrub(key), value: any_value(value)) }
     end
 
     private def self.any_value(value : AnyValue) : Common::AnyValue
-      case raw = value.unwrap
+      case raw = Encoding.unwrap_attribute(value)
       when Bool
         Common::AnyValue.new(bool_value: raw)
       when Int64
