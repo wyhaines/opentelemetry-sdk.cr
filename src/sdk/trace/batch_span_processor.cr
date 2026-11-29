@@ -99,8 +99,8 @@ module OpenTelemetry::SDK::Trace
     # Reads the four `OTEL_BSP_*` settings once. Queue and batch sizes must be positive.
     def self.from_env(exporter : SpanExporter, env = ENV) : self
       new(exporter,
-        max_queue_size: SDK::Env.integer("OTEL_BSP_MAX_QUEUE_SIZE", env) || DEFAULT_QUEUE_SIZE,
-        max_export_batch_size: SDK::Env.integer("OTEL_BSP_MAX_EXPORT_BATCH_SIZE", env) || DEFAULT_BATCH_SIZE,
+        max_queue_size: SDK::Env.integer("OTEL_BSP_MAX_QUEUE_SIZE", env, minimum: 1) || DEFAULT_QUEUE_SIZE,
+        max_export_batch_size: SDK::Env.integer("OTEL_BSP_MAX_EXPORT_BATCH_SIZE", env, minimum: 1) || DEFAULT_BATCH_SIZE,
         schedule_delay: SDK::Env.duration("OTEL_BSP_SCHEDULE_DELAY", env) || DEFAULT_DELAY,
         export_timeout: SDK::Env.timeout("OTEL_BSP_EXPORT_TIMEOUT", env) || DEFAULT_EXPORT_TIMEOUT)
     end

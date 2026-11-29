@@ -7,7 +7,11 @@ module OpenTelemetry::SDK
     # Treats an empty environment value as unset.
     def self.string(name : String, env = ENV) : String?
       value = env[name]?
-      value unless value.try(&.empty?)
+      return if value.nil? || value.empty?
+      return value if value.valid_encoding?
+
+      warn_invalid(name, value)
+      nil
     rescue ex
       OpenTelemetry.handle_error(ex, "Could not read #{name}", severity: :warn)
       nil
@@ -25,11 +29,22 @@ module OpenTelemetry::SDK
       end
     end
 
-    def self.integer(name : String, env = ENV) : Int32?
+    def self.integer(name : String, env = ENV, *, minimum : Int32 = 0) : Int32?
       return unless value = string(name, env)
 
       parsed = value.to_i32?
-      return parsed if parsed && parsed >= 0
+      return parsed if parsed && parsed >= minimum
+
+      warn_invalid(name, value)
+      nil
+    end
+
+    # Reads a finite sampling ratio in the inclusive range 0 to 1.
+    def self.ratio(name : String, env = ENV) : Float64?
+      return unless value = string(name, env)
+
+      parsed = value.to_f64?
+      return parsed if parsed && parsed >= 0.0 && parsed <= 1.0
 
       warn_invalid(name, value)
       nil
@@ -57,7 +72,19 @@ module OpenTelemetry::SDK
 
     # Reads comma-separated enumeration names, preserving the order of first occurrence.
     def self.list(name : String, env = ENV) : Array(String)?
-      string(name, env).try(&.downcase.split(',').map!(&.strip).reject!(&.empty?).uniq!)
+      string(name, env).try { |value| list_members(value) }
+    end
+
+    # Ignores unsupported members and falls back when the list has no valid names.
+    def self.list(name : String, env = ENV, *, choices : Enumerable(String)) : Array(String)?
+      return unless value = string(name, env)
+
+      members = list_members(value)
+      if members.empty? || !members.all? { |member| choices.includes?(member) }
+        warn_invalid(name, value)
+        members.select! { |member| choices.includes?(member) }
+      end
+      members unless members.empty?
     end
 
     # Reads percent-encoded key-value pairs. A malformed entry invalidates the whole value.
@@ -70,13 +97,17 @@ module OpenTelemetry::SDK
         key = decode_component(raw_key.strip)
         decoded_value = decode_component(raw_value.strip)
         if separator.empty? || raw_value.includes?('=') || !key || key.empty? || !decoded_value
-          OpenTelemetry.handle_error(message: "Invalid #{name} value #{value.inspect}")
+          warn_invalid(name, value)
           return
         end
 
         pairs[key] = decoded_value
       end
       pairs
+    end
+
+    private def self.list_members(value : String) : Array(String)
+      value.downcase.split(',').map!(&.strip).reject!(&.empty?).uniq!
     end
 
     private def self.decode_component(value : String) : String?

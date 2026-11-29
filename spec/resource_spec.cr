@@ -61,7 +61,7 @@ describe Resource do
     resource.attributes["service.name"]?.try(&.unwrap).should eq("from-attrs")
   end
 
-  it "discards the whole variable on raw delimiters or decoding errors and reports one error" do
+  it "discards the whole variable on raw delimiters or decoding errors and reports one warning" do
     {"valid=one,invalid=a=b", "valid=one,k=a,b", "valid=one,k=%ZZ", "valid=one,k=%FF", "valid=one,k=%"}.each do |raw|
       diagnostics = collect_diagnostics do
         resource = Resource.from_env({"OTEL_RESOURCE_ATTRIBUTES" => raw, "OTEL_SERVICE_NAME" => "still-set"})
@@ -69,7 +69,7 @@ describe Resource do
       end
       diagnostics.size.should eq(1)
       diagnostics.first[1].to_s.should contain(raw)
-      diagnostics.first[2].should eq(Log::Severity::Error)
+      diagnostics.first[2].should eq(Log::Severity::Warn)
     end
   end
 end

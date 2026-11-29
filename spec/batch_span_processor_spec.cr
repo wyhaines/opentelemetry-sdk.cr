@@ -175,7 +175,7 @@ describe SDKTrace::BatchSpanProcessor do
       release.close
       processor.try &.shutdown
     end
-    diagnostics.any? { |_, message, severity| severity.warn? && message.to_s.includes?("max_queue_size value 0") }.should be_true
+    diagnostics.any? { |_, message, severity| severity.warn? && message.to_s.includes?("OTEL_BSP_MAX_QUEUE_SIZE value \"0\"") }.should be_true
   end
 
   it "clamps finite and unbounded batch sizes to the effective queue capacity" do

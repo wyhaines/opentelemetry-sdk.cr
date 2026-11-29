@@ -40,9 +40,9 @@ class OpenTelemetry::Exporter::OTLP
       @compression = compression || SDK::Env.enum("OTEL_EXPORTER_OTLP_TRACES_COMPRESSION", COMPRESSIONS, env) ||
                      SDK::Env.enum("OTEL_EXPORTER_OTLP_COMPRESSION", COMPRESSIONS, env) || Compression::None
       @timeout = timeout || resolve_timeout(env)
-      @certificate = certificate || env_string("CERTIFICATE", env)
-      @client_key = client_key || env_string("CLIENT_KEY", env)
-      @client_certificate = client_certificate || env_string("CLIENT_CERTIFICATE", env)
+      @certificate = certificate || env_path("CERTIFICATE", env)
+      @client_key = client_key || env_path("CLIENT_KEY", env)
+      @client_certificate = client_certificate || env_path("CLIENT_CERTIFICATE", env)
       @headers = Headers.build(headers, @protocol, @compression, user_agent_product, env)
       @error ||= "OTLP request and response size limits must be non-negative" if @max_request_size < 0 || @max_response_size < 0
     end
@@ -65,9 +65,20 @@ class OpenTelemetry::Exporter::OTLP
       port == (tls? ? 443 : 80) ? host : "#{host}:#{port}"
     end
 
-    private def env_string(suffix : String, env) : String?
-      SDK::Env.string("OTEL_EXPORTER_OTLP_TRACES_#{suffix}", env) ||
-        SDK::Env.string("OTEL_EXPORTER_OTLP_#{suffix}", env)
+    private def env_path(suffix : String, env) : String?
+      {"OTEL_EXPORTER_OTLP_TRACES_#{suffix}", "OTEL_EXPORTER_OTLP_#{suffix}"}.each do |name|
+        next unless value = SDK::Env.string(name, env)
+        return value if readable_file?(value)
+
+        OpenTelemetry.handle_error(message: "Invalid #{name} value #{value.inspect}", severity: :warn)
+      end
+      nil
+    end
+
+    private def readable_file?(path : String) : Bool
+      !path.includes?('\0') && File.info?(path).try(&.file?) == true && File::Info.readable?(path)
+    rescue File::Error | ArgumentError
+      false
     end
 
     private def resolve_endpoint(endpoint : (String | URI)?, env) : {URI, String?}
@@ -124,10 +135,10 @@ class OpenTelemetry::Exporter::OTLP
           return protocol
         end
         if key == "grpc"
-          OpenTelemetry.handle_error(message: "#{name}=#{value.inspect}: grpc is not supported; using http/protobuf", severity: :warn)
-          return Protocol::HttpProtobuf
+          OpenTelemetry.handle_error(message: "#{name}=#{value.inspect}: grpc is not supported", severity: :warn)
+        else
+          OpenTelemetry.handle_error(message: "Invalid #{name} value #{value.inspect}", severity: :warn)
         end
-        OpenTelemetry.handle_error(message: "Invalid #{name} value #{value.inspect}", severity: :warn)
       end
       Protocol::HttpProtobuf
     end
