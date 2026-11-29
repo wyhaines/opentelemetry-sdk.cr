@@ -11,7 +11,7 @@ license: "Apache 2.0"
 dependencies:
   opentelemetry-api:
     github: wyhaines/opentelemetry-api.cr
-    branch: spec-1.0
+    version: ~> 1.0
   nbchannel:
     github: wyhaines/nbchannel.cr
     version: ~> 1.0
