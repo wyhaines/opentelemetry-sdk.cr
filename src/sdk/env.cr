@@ -13,7 +13,7 @@ module OpenTelemetry::SDK
       warn_invalid(name, value)
       nil
     rescue ex
-      OpenTelemetry.handle_error(ex, "Could not read #{name}", severity: :warn)
+      OpenTelemetry.handle_error(otlp_headers?(name) ? nil : ex, "Could not read #{name}", severity: :warn)
       nil
     end
 
@@ -119,7 +119,12 @@ module OpenTelemetry::SDK
     end
 
     private def self.warn_invalid(name : String, value : String) : Nil
-      OpenTelemetry.handle_error(message: "Invalid #{name} value #{value.inspect}", severity: :warn)
+      detail = otlp_headers?(name) ? "" : " #{value.inspect}"
+      OpenTelemetry.handle_error(message: "Invalid #{name} value#{detail}", severity: :warn)
+    end
+
+    private def self.otlp_headers?(name : String) : Bool
+      name.starts_with?("OTEL_EXPORTER_OTLP_") && name.ends_with?("HEADERS")
     end
   end
 end

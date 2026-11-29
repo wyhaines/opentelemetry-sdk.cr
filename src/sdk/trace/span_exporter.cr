@@ -15,6 +15,12 @@ module OpenTelemetry::SDK::Trace
       SDK::Result::Success
     end
 
+    # Whether shutdown has begun. Exporters with managed lifecycle state should
+    # override this so configuration can diagnose reuse of a stopped exporter.
+    def shutdown? : Bool
+      false
+    end
+
     # Flushes buffered work and releases resources. Exports after shutdown return Failure.
     abstract def shutdown(timeout : Time::Span? = 30.seconds) : SDK::Result
   end

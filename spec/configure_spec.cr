@@ -57,6 +57,15 @@ end
 describe "OpenTelemetry.configure" do
   around_each { |example| with_sdk_config_environment { example.run } }
 
+  it "warns once when configured with a shut-down exporter" do
+    exporter = OpenTelemetry::Exporter::InMemory.new
+    exporter.shutdown
+    diagnostics = collect_diagnostics { OpenTelemetry.configure(&.exporter=(exporter)) }
+    diagnostics.map(&.[2]).should eq([Log::Severity::Warn])
+    diagnostics.first[1].to_s.should contain("exporter")
+    diagnostics.first[1].to_s.should contain("shut down")
+  end
+
   it "keeps shorthands and appends a Batch processor around the last exporter, including Console (R24)" do
     explicit = TraceProbeProcessor.new
     memory = OpenTelemetry::Exporter::InMemory.new

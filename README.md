@@ -100,13 +100,11 @@ OTEL_TRACES_SAMPLER_ARG="0.10"
 OpenTelemetry.configure do |config|
   config.service_name = "Fibonacci Server"
   config.service_version = Fibonacci::VERSION
-  config.exporter = OpenTelemetry::Exporter.new(variant: :http) do |exporter|
-    exporter = exporter.as(OpenTelemetry::Exporter::Http)
-    exporter.endpoint = "https://otlp.nr-data.net:4318/v1/traces"
-    headers = HTTP::Headers.new
-    headers["api-key"] = ENV["NEW_RELIC_LICENSE_KEY"]?.to_s
-    exporter.headers = headers
-  end
+  config.exporter = OpenTelemetry::Exporter.new(
+    variant: :http,
+    endpoint: "https://otlp.nr-data.net:4318/v1/traces",
+    headers: {"api-key" => ENV["NEW_RELIC_LICENSE_KEY"]?.to_s}
+  )
 end
 ```
 
@@ -182,6 +180,8 @@ at_exit { OpenTelemetry.provider.shutdown }
 ```
 
 `shutdown` returns `false` if the exporter is still busy after the timeout (30 seconds by default, or pass one, such as `shutdown(5.seconds)`), or if its fiber died with an error. Spans that end after shutdown are dropped. An exporter shared by several providers stops for all of them.
+
+The protobuf types under `OpenTelemetry::Proto` and the OTLP codecs are internal implementation details outside the SDK 1.0 public API.
 
 ## Development
 

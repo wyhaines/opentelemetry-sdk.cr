@@ -1,4 +1,5 @@
 require "./spec_helper"
+require "file/tempfile"
 
 private alias Trace = OpenTelemetry::Proto::Trace::V1
 private alias Collector = OpenTelemetry::Proto::Collector::Trace::V1
@@ -59,11 +60,23 @@ describe "OTLP v1.11.1 protobuf fields" do
     decoded.to_protobuf.to_slice.hexstring.should eq("1a0161")
   end
 
+  it "leaves the application namespace free for its own Google RPC status" do
+    root = File.expand_path("..", __DIR__)
+    File.tempfile("otel-status-namespace", ".cr") do |program|
+      program.puts %(require "opentelemetry-sdk")
+      program.puts %(module Google; module Rpc; class Status; end; end; end)
+      program.flush
+      output = IO::Memory.new
+      args = ["build", "--threads", "2", "--no-codegen", program.path]
+      run_spec_compiler(args, root, output, sdk_compiler_env(root)).success?.should be_true, output.to_s
+    end
+  end
+
   it "round-trips google.rpc.Status with opaque details at tag 3" do
-    status = Google::Rpc::Status.new(code: 3, message: "bad", details: [Bytes[0xff], Bytes[0, 1]])
+    status = OpenTelemetry::Proto::Google::Rpc::Status.new(code: 3, message: "bad", details: [Bytes[0xff], Bytes[0, 1]])
     wire = status.to_protobuf
     wire.to_slice.hexstring.should eq("080312036261641a01ff1a020001")
-    decoded = Google::Rpc::Status.from_protobuf(wire)
+    decoded = OpenTelemetry::Proto::Google::Rpc::Status.from_protobuf(wire)
     decoded.code.should eq(3)
     decoded.message.should eq("bad")
     decoded.details.should eq([Bytes[0xff], Bytes[0, 1]])

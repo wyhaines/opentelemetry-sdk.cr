@@ -56,6 +56,8 @@ module OpenTelemetry::Exporter
     delegate protocol, compression, timeout, to: @options
 
     def export(spans : Array(SDK::Trace::SpanData), deadline : SDK::Deadline) : ExportResult
+      return ExportResult::Success if spans.empty?
+
       deadline = deadline.min(SDK::Deadline.from_config(timeout))
       Context.with(SUPPRESSED_CONTEXT) do
         export_batch(spans, deadline)
@@ -64,6 +66,10 @@ module OpenTelemetry::Exporter
       end
     rescue ex
       fail_export("Could not start OTLP export", ex)
+    end
+
+    def shutdown? : Bool
+      @closed.get
     end
 
     # Stops retries, aborts an active attempt, and closes any idle connection.
@@ -135,6 +141,9 @@ module OpenTelemetry::Exporter
 
         last_failure = outcome
         break unless outcome.retryable?
+        # The reused socket has been discarded. A failure on the fresh socket
+        # uses the regular backoff.
+        next if outcome.stale_connection?
         break unless wait_to_retry(outcome.retry_after, ceiling, deadline)
 
         ceiling = Math.min(ceiling * 2, 30.seconds)
@@ -153,21 +162,24 @@ module OpenTelemetry::Exporter
       return false unless exporting?(deadline)
 
       remaining = deadline.remaining
-      return false if retry_after && remaining && retry_after >= remaining
-
-      delay = retry_after || Retry.backoff(ceiling)
+      delay = Retry.backoff(ceiling)
+      delay = Math.max(delay, retry_after) if retry_after
+      capped = remaining && delay >= remaining
       delay = Math.min(delay, remaining) if remaining
       while delay.positive?
         # Very large Retry-After deltas may exceed the runtime timer's range.
         interval = Math.min(delay, 1.day)
+        wait_until = SDK::Deadline.after(interval).min(deadline)
         select
         when @stopped.receive?
           return false
-        when timeout(interval)
+        when timeout(wait_until.remaining || interval)
         end
+        return false unless exporting?(deadline)
+
         delay -= interval
       end
-      exporting?(deadline)
+      !capped && exporting?(deadline)
     end
 
     private def exporting?(deadline : SDK::Deadline) : Bool
@@ -210,7 +222,8 @@ module OpenTelemetry::Exporter
         @transport.send(connection, payload, attempt)
       end
     rescue ex
-      {Outcome.new(retryable: Retry.retryable?(ex), message: "OTLP HTTP attempt failed", exception: ex), nil}
+      stale = !attempt.idle.nil? && !attempt.response_started?
+      {Outcome.new(retryable: Retry.retryable?(ex), message: "OTLP HTTP attempt failed", exception: ex, stale_connection: stale), nil}
     end
 
     private def open_connection(attempt : Attempt) : Connection

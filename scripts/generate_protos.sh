@@ -33,7 +33,12 @@ for name in common resource trace trace_service; do
       match($0, /^[[:space:]]*/)
       indent = substr($0, 1, RLENGTH)
       if ($1 == "module") {
-        print indent "# Namespace for " $2 " protobuf definitions."
+        if ($2 == "Proto") {
+          print indent "# :nodoc:"
+          print indent "# Internal protobuf definitions outside the SDK 1.0 API."
+        } else {
+          print indent "# Namespace for " $2 " protobuf definitions."
+        }
         print indent "# Concurrency: namespace only."
       } else if ($1 == "struct") {
         print indent "# The OTLP " $2 " protobuf message."

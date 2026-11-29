@@ -4,7 +4,7 @@ module OpenTelemetry::SDK::Trace
   class Tracer < OpenTelemetry::Trace::Tracer
     getter instrumentation_scope : InstrumentationScope
 
-    def initialize(@provider : TracerProvider, @instrumentation_scope : InstrumentationScope)
+    protected def initialize(@provider : TracerProvider, @instrumentation_scope : InstrumentationScope)
     end
 
     def enabled? : Bool
@@ -31,12 +31,19 @@ module OpenTelemetry::SDK::Trace
       parent_context = OpenTelemetry::Trace.span(parent).span_context
       state = @provider.state
       trace_id = parent_context.valid? ? parent_context.trace_id : state.id_generator.trace_id
+      unless trace_id.valid?
+        OpenTelemetry.handle_error(message: "ID generator returned an invalid trace ID", severity: :warn)
+        return OpenTelemetry::Trace::NoopTracer.parent_span(parent)
+      end
+
+      return OpenTelemetry::Trace::NoopTracer.parent_span(parent) unless @provider.dispatching?
+
       result = sample(state.sampler, parent, parent_context, trace_id, name, kind, attributes, links)
       return OpenTelemetry::Trace::NoopTracer.parent_span(parent) unless @provider.dispatching?
 
       span_id = state.id_generator.span_id
-      unless trace_id.valid? && span_id.valid?
-        OpenTelemetry.handle_error(message: "ID generator returned an invalid span or trace ID", severity: :warn)
+      unless span_id.valid?
+        OpenTelemetry.handle_error(message: "ID generator returned an invalid span ID", severity: :warn)
         return OpenTelemetry::Trace::NoopTracer.parent_span(parent)
       end
 
@@ -45,7 +52,9 @@ module OpenTelemetry::SDK::Trace
         trace_flags: trace_flags(parent_context, result.decision),
         trace_state: result.trace_state
       )
-      return OpenTelemetry::Trace::NonRecordingSpan.new(span_context) if result.decision.drop?
+      if result.decision.drop? || !@provider.dispatching?
+        return OpenTelemetry::Trace::NonRecordingSpan.new(span_context)
+      end
 
       span = SpanImpl.new(@provider, @instrumentation_scope, state.span_limits, name, kind, span_context,
         parent_context.valid? ? parent_context : OpenTelemetry::Trace::SpanContext::INVALID,

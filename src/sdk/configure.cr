@@ -18,6 +18,8 @@ module OpenTelemetry
   }
 
   # Publishes a new SDK provider and propagator using code, environment, and default settings.
+  # An enabled provider takes ownership of configured exporters and processors.
+  # Reusing either across configure calls is unsupported.
   def self.configure(& : SDK::Configuration ->) : SDK::Trace::TracerProvider
     config = SDK::Configuration.new
     begin
@@ -112,6 +114,9 @@ module OpenTelemetry
   private def self.build_processors(config : SDK::Configuration) : Array(SDK::Trace::SpanProcessor)
     processors = config.span_processors
     if exporter = config.exporter
+      if exporter.shutdown?
+        handle_error(message: "Configured span exporter is already shut down", severity: :warn)
+      end
       processors << SDK::Trace::BatchSpanProcessor.from_env(exporter)
     end
     return processors unless processors.empty?

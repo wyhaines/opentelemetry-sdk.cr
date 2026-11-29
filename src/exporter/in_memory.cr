@@ -43,6 +43,10 @@ module OpenTelemetry::Exporter
       false
     end
 
+    def shutdown? : Bool
+      @lock.synchronize { @shutdown }
+    end
+
     def shutdown(timeout : Time::Span? = 30.seconds) : SDK::Result
       changed = @lock.synchronize do
         return SDK::Result::Success if @shutdown

@@ -3,7 +3,10 @@
 module OpenTelemetry::Exporter
   # Creates a built-in exporter. A literal variant accepts the selected exporter's
   # keyword arguments. A runtime variant uses the exporter's default options.
-  macro new(variant = :otlp, **options)
+  macro new(variant = :otlp, **options, &block)
+    {% if block %}
+      {% raise "OpenTelemetry::Exporter.new does not accept a block. Pass options as keywords." %}
+    {% end %}
     {% if variant.is_a?(SymbolLiteral) || variant.is_a?(StringLiteral) %}
       {% name = variant.id.stringify %}
       {% if name == "otlp" || name == "http" %}

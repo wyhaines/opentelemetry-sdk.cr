@@ -11,6 +11,7 @@ class OpenTelemetry::Exporter::OTLP
     @outcome = Channel({Outcome, Connection?}).new(1)
 
     getter idle : Connection?
+    property? response_started = false
 
     def initialize(@deadline : SDK::Deadline, @idle : Connection?)
       @raw = Atomic(TCPSocket?).new(@idle.try(&.raw))

@@ -8,6 +8,10 @@ module OpenTelemetry::Exporter
       @shutdown.get ? SDK::Trace::ExportResult::Failure : SDK::Trace::ExportResult::Success
     end
 
+    def shutdown? : Bool
+      @shutdown.get
+    end
+
     def shutdown(timeout : Time::Span? = 30.seconds) : SDK::Result
       @shutdown.set(true)
       SDK::Result::Success

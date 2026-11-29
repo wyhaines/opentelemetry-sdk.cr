@@ -15,6 +15,7 @@ class OpenTelemetry::Exporter::OTLP
 
   private class Options
     private DEFAULT_ENDPOINT = "http://localhost:4318/v1/traces"
+    private DEFAULT_TIMEOUT  = 10.seconds
     private PROTOCOLS        = {
       "http/protobuf" => Protocol::HttpProtobuf,
       "http/json"     => Protocol::HttpJson,
@@ -39,12 +40,20 @@ class OpenTelemetry::Exporter::OTLP
       @protocol = protocol || resolve_protocol(env)
       @compression = compression || SDK::Env.enum("OTEL_EXPORTER_OTLP_TRACES_COMPRESSION", COMPRESSIONS, env) ||
                      SDK::Env.enum("OTEL_EXPORTER_OTLP_COMPRESSION", COMPRESSIONS, env) || Compression::None
-      @timeout = timeout || resolve_timeout(env)
+      @timeout = resolve_timeout(timeout, env)
       @certificate = certificate || env_path("CERTIFICATE", env)
       @client_key = client_key || env_path("CLIENT_KEY", env)
       @client_certificate = client_certificate || env_path("CLIENT_CERTIFICATE", env)
       @headers = Headers.build(headers, @protocol, @compression, user_agent_product, env)
       @error ||= "OTLP request and response size limits must be non-negative" if @max_request_size < 0 || @max_response_size < 0
+    end
+
+    def request_target : String
+      if query = @endpoint.query
+        "#{@endpoint.path}?#{query}"
+      else
+        @endpoint.path
+      end
     end
 
     def tls? : Bool
@@ -85,7 +94,9 @@ class OpenTelemetry::Exporter::OTLP
       if endpoint
         uri = parse_endpoint(endpoint)
         return {uri, nil} if uri
-        return {URI.new, "Invalid OTLP endpoint #{endpoint.inspect}"}
+        error = "Invalid code-level OTLP endpoint"
+        OpenTelemetry.handle_error(message: error, severity: :warn)
+        return {URI.new, error}
       end
 
       {"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_EXPORTER_OTLP_ENDPOINT"}.each_with_index do |name, index|
@@ -104,27 +115,42 @@ class OpenTelemetry::Exporter::OTLP
     end
 
     private def parse_endpoint(value : String | URI) : URI?
+      # URI.parse can truncate at a raw NUL or strip trailing whitespace.
+      return if value.is_a?(String) && !valid_target_part?(value)
+
       uri = value.is_a?(URI) ? value.dup : URI.parse(value)
-      return unless uri.scheme.try(&.downcase).in?("http", "https")
-      return unless host = uri.hostname.presence
-      return if host.each_byte.any? { |byte| byte <= 32 || byte == 127 }
-      return unless (uri.port || 1).in?(1..65_535)
+      return unless valid_authority?(uri)
 
       uri.path = "/" if uri.path.empty?
-      return unless valid_path?(uri.path)
+      return unless uri.path.starts_with?('/') && valid_target_part?(uri.path)
+      return if (query = uri.query) && !valid_target_part?(query)
 
       uri
     rescue URI::Error | ArgumentError | OverflowError
       nil
     end
 
-    private def valid_path?(path : String) : Bool
-      path.starts_with?('/') && path.each_byte.none? { |byte| byte <= 32 || byte == 127 }
+    private def valid_authority?(uri : URI) : Bool
+      return false unless uri.scheme.try(&.downcase).in?("http", "https")
+      return false unless host = uri.hostname.presence
+
+      valid_target_part?(host) && (uri.port || 1).in?(1..65_535)
     end
 
-    private def resolve_timeout(env) : Time::Span
+    private def valid_target_part?(part : String) : Bool
+      part.each_byte.none? { |byte| byte <= 32 || byte == 127 }
+    end
+
+    private def resolve_timeout(timeout : Time::Span?, env) : Time::Span
+      if timeout
+        return timeout unless timeout.negative?
+
+        OpenTelemetry.handle_error(message: "Invalid OTLP timeout value #{timeout}; using #{DEFAULT_TIMEOUT}", severity: :warn)
+        return DEFAULT_TIMEOUT
+      end
+
       SDK::Env.timeout("OTEL_EXPORTER_OTLP_TRACES_TIMEOUT", env) ||
-        SDK::Env.timeout("OTEL_EXPORTER_OTLP_TIMEOUT", env) || 10.seconds
+        SDK::Env.timeout("OTEL_EXPORTER_OTLP_TIMEOUT", env) || DEFAULT_TIMEOUT
     end
 
     private def resolve_protocol(env) : Protocol

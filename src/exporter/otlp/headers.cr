@@ -46,7 +46,8 @@ class OpenTelemetry::Exporter::OTLP
            (decoded_value = decode(value.strip(" \t"))) && assign(headers, decoded_key, decoded_value)
           next
         end
-        OpenTelemetry.handle_error(message: "Invalid #{name} member #{member.inspect}", severity: :warn)
+        label = separator.empty? ? "" : " #{key.strip(" \t").inspect}"
+        OpenTelemetry.handle_error(message: "Invalid #{name} header#{label}", severity: :warn)
       end
     end
 

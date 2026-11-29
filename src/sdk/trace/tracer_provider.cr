@@ -75,7 +75,7 @@ module OpenTelemetry::SDK::Trace
     end
 
     def sampler=(sampler : Sampler) : Sampler
-      update_state(&.with(sampler: sampler))
+      warn_ignored_update("Sampler") unless update_state(&.with(sampler: sampler))
       sampler
     end
 
@@ -84,7 +84,7 @@ module OpenTelemetry::SDK::Trace
     end
 
     def id_generator=(generator : IdGenerator) : IdGenerator
-      update_state(&.with(id_generator: generator))
+      warn_ignored_update("ID generator") unless update_state(&.with(id_generator: generator))
       generator
     end
 
@@ -93,7 +93,7 @@ module OpenTelemetry::SDK::Trace
     end
 
     def span_limits=(limits : SpanLimits) : SpanLimits
-      update_state(&.with(span_limits: limits))
+      warn_ignored_update("Span limits") unless update_state(&.with(span_limits: limits))
       limits
     end
 
@@ -216,6 +216,11 @@ module OpenTelemetry::SDK::Trace
       ensure
         leave_callback
       end
+    end
+
+    private def warn_ignored_update(setting : String) : Nil
+      reason = disabled? ? "provider is disabled" : "provider shutdown began"
+      OpenTelemetry.handle_error(message: "#{setting} update ignored because #{reason}", severity: :warn)
     end
 
     private def update_state(& : State -> State) : Bool

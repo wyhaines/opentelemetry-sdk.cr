@@ -98,9 +98,20 @@ module OpenTelemetry::SDK::Trace
 
     # Reads the four `OTEL_BSP_*` settings once. Queue and batch sizes must be positive.
     def self.from_env(exporter : SpanExporter, env = ENV) : self
+      queue_size = SDK::Env.integer("OTEL_BSP_MAX_QUEUE_SIZE", env, minimum: 1) || DEFAULT_QUEUE_SIZE
+      batch_size = SDK::Env.integer("OTEL_BSP_MAX_EXPORT_BATCH_SIZE", env, minimum: 1)
+      capacity = Math.min(queue_size, NBChannel::MAX_BUFFERED)
+      fallback = Math.min(DEFAULT_BATCH_SIZE, capacity)
+      if batch_size && batch_size > capacity
+        OpenTelemetry.handle_error(
+          message: "Invalid OTEL_BSP_MAX_EXPORT_BATCH_SIZE value #{batch_size} for queue size #{capacity}; using #{fallback}",
+          severity: :warn)
+        batch_size = nil
+      end
+
       new(exporter,
-        max_queue_size: SDK::Env.integer("OTEL_BSP_MAX_QUEUE_SIZE", env, minimum: 1) || DEFAULT_QUEUE_SIZE,
-        max_export_batch_size: SDK::Env.integer("OTEL_BSP_MAX_EXPORT_BATCH_SIZE", env, minimum: 1) || DEFAULT_BATCH_SIZE,
+        max_queue_size: queue_size,
+        max_export_batch_size: batch_size || fallback,
         schedule_delay: SDK::Env.duration("OTEL_BSP_SCHEDULE_DELAY", env) || DEFAULT_DELAY,
         export_timeout: SDK::Env.timeout("OTEL_BSP_EXPORT_TIMEOUT", env) || DEFAULT_EXPORT_TIMEOUT)
     end

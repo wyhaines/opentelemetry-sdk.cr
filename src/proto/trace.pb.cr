@@ -8,7 +8,8 @@ require "./resource.pb.cr"
 # Namespace for OpenTelemetry protobuf definitions.
 # Concurrency: namespace only.
 module OpenTelemetry
-  # Namespace for Proto protobuf definitions.
+  # :nodoc:
+  # Internal protobuf definitions outside the SDK 1.0 API.
   # Concurrency: namespace only.
   module Proto
     # Namespace for Trace protobuf definitions.

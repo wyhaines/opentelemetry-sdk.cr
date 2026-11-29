@@ -58,6 +58,29 @@ private def sample(sampler : SDKTrace::Sampler, context = Context.root, trace_id
 end
 
 describe SDKTrace::Sampler do
+  it "drops after shutdown and never repeats delegate cleanup" do
+    root = RecordingSampler.new("root", :drop)
+    context = parent_context(valid: false)
+    samplers = [SDKTrace::TraceIdRatioBasedSampler.new(1.0),
+                SDKTrace::ParentBasedSampler.new(root), SDKTrace::AlwaysRecordSampler.new(root)]
+    samplers.each do |sampler|
+      sampler.shutdown.should eq(SDK::Result::Success)
+      sampler.shutdown.should eq(SDK::Result::Failure)
+      result = sample(sampler, context)
+      result.decision.should eq(Decision::Drop)
+      result.trace_state.should eq(STATE)
+    end
+    root.calls.should be_empty
+    root.shutdowns.size.should eq(2)
+  end
+
+  it "does not upgrade a stopped delegate's drop to record-only" do
+    root = SDKTrace::TraceIdRatioBasedSampler.new(1.0)
+    sampler = SDKTrace::AlwaysRecordSampler.new(root)
+    root.shutdown.should eq(SDK::Result::Success)
+    sample(sampler, parent_context).decision.should eq(Decision::Drop)
+  end
+
   it "describes the built-ins and inherits parent tracestate" do
     on = SDKTrace::AlwaysOnSampler.new
     off = SDKTrace::AlwaysOffSampler.new

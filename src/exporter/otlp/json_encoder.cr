@@ -4,6 +4,8 @@ require "json"
 class OpenTelemetry::Exporter::OTLP
   # Encodes finished spans as OTLP JSON for TracesData or ExportTraceServiceRequest.
   # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
+  # :nodoc:
+  # Internal codec outside the SDK 1.0 API.
   module JsonEncoder
     # Returns one JSON object and reports any spans dropped during encoding.
     # Returns nil when encoding fails for the entire request.
@@ -125,7 +127,7 @@ class OpenTelemetry::Exporter::OTLP
 
       json.field(field) do
         json.array do
-          entries.each do |key, value|
+          Encoding.each_attribute(entries) do |key, value|
             json.object do
               write_string(json, "key", key)
               json.field("value") { write_any_value(json, value) }

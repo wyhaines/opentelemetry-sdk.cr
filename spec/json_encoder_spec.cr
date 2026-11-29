@@ -108,6 +108,25 @@ describe JsonEncoder do
     parse_otlp_span(otlp_span(OTLP_INVALID_UTF8))["name"].should eq("a�b")
   end
 
+  it "preserves the first attribute when UTF-8 key repair creates a duplicate" do
+    invalid = OTLP_INVALID_UTF8
+    repaired = invalid.scrub
+    request = OpenTelemetry::Proto::Collector::Trace::V1::ExportTraceServiceRequest
+    codec = OpenTelemetry::Exporter::OTLP::ProtoEncoder
+
+    [[invalid, repaired], [repaired, invalid]].each do |keys|
+      attributes = Attributes.from({keys[0] => "first", keys[1] => "second"})
+      span = otlp_span(attributes: attributes)
+      json = parse_otlp_span(span)["attributes"].as_a
+      json.map { |entry| {entry["key"].as_s, entry["value"]["stringValue"].as_s} }.should eq([{repaired, "first"}])
+
+      wire = codec.encode([span]) || fail "expected OTLP protobuf"
+      group = request.from_protobuf(IO::Memory.new(wire)).resource_spans.try(&.first)
+      entries = group.try(&.scope_spans).try(&.first.spans).try(&.first.attributes) || fail "expected attributes in OTLP protobuf"
+      entries.map { |entry| {entry.key, entry.value.try(&.string_value)} }.should eq([{repaired, "first"}])
+    end
+  end
+
   it "scrubs invalid UTF-8 in attribute keys" do
     attributes = Attributes.from({OTLP_INVALID_UTF8 => "value"})
     parse_otlp_span(otlp_span(attributes: attributes))["attributes"][0]["key"].should eq("a�b")

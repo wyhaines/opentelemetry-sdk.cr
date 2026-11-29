@@ -2,11 +2,13 @@ class OpenTelemetry::Exporter::OTLP
   private struct Outcome
     getter? success : Bool
     getter? retryable : Bool
+    getter? stale_connection : Bool
     getter retry_after : Time::Span?
     getter message : String?
     getter exception : Exception?
 
-    def initialize(@success = false, @retryable = false, @retry_after = nil, @message = nil, @exception = nil)
+    def initialize(@success = false, @retryable = false, @retry_after = nil, @message = nil, @exception = nil,
+                   @stale_connection = false)
     end
   end
 

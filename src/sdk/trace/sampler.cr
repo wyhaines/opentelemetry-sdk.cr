@@ -13,6 +13,11 @@ module OpenTelemetry::SDK::Trace
       SDK::Result::Success
     end
 
+    # Stateful samplers expose whether shutdown has begun to their decorators.
+    protected def stopped? : Bool
+      false
+    end
+
     private def with_parent(context : Context, & : OpenTelemetry::Trace::SpanContext -> SamplingResult) : SamplingResult
       parent = OpenTelemetry::Trace.span(context).span_context
       yield parent

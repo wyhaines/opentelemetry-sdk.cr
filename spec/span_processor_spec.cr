@@ -145,6 +145,148 @@ describe SDKTrace::SimpleSpanProcessor do
     resume_first.try &.close
   end
 
+  [:force_flush, :shutdown].each do |operation|
+    it "waits for an admitted second export before #{operation}" do
+      exporter = CallbackSpanExporter.new
+      processor = SDKTrace::SimpleSpanProcessor.new(exporter)
+      entered = Channel(String).new(2)
+      release_first = Channel(Nil).new(1)
+      second_started = Channel(Nil).new(1)
+      done = Channel(SDK::Result).new(1)
+      ends = Channel(Nil).new(2)
+      exporter.export_callback = ->(batch : Array(SDKTrace::SpanData), _deadline : SDK::Deadline) do
+        name = batch.first.name
+        entered.send(name)
+        receive_trace_signal(release_first) if name == "first"
+        SDKTrace::ExportResult::Success
+      end
+      # Spawn locally so the second fiber runs to its first parked operation.
+      spawn do
+        processor.on_end(fixture_span_data("first"))
+        ends.send(nil)
+      end
+      receive_trace_signal(entered).should eq("first")
+      spawn do
+        second_started.send(nil)
+        processor.on_end(fixture_span_data("second"))
+        ends.send(nil)
+      end
+      receive_trace_signal(second_started)
+      Fiber.yield
+      spawn do
+        result = operation == :force_flush ? processor.force_flush(1.second) : processor.shutdown(1.second)
+        done.send(result)
+      end
+      early = select
+      when done.receive
+        true
+      when timeout(20.milliseconds)
+        false
+      end
+      release_first.send(nil)
+      early.should be_false
+      receive_trace_signal(done).should eq(SDK::Result::Success)
+      select
+      when name = entered.receive
+        name.should eq("second")
+      else
+        fail "second span had not reached the exporter"
+      end
+      2.times { receive_trace_signal(ends) }
+    ensure
+      release_first.try &.close
+    end
+  end
+
+  it "defers reentrant shutdown until queued ends can export" do
+    exporter = CallbackSpanExporter.new
+    processor = SDKTrace::SimpleSpanProcessor.new(exporter)
+    entered = Channel(Nil).new(1)
+    release = Channel(Nil).new(1)
+    done = Channel(Nil).new(2)
+    calls = Channel(Symbol).new(4)
+    exporter.export_callback = ->(batch : Array(SDKTrace::SpanData), _deadline : SDK::Deadline) do
+      if batch.first.name == "first"
+        entered.send(nil)
+        receive_trace_signal(release)
+        calls.send(processor.force_flush(nil).timeout? ? :flush_timed_out : :early_flush)
+        calls.send(processor.shutdown(1.second).success? ? :deferred : :shutdown_failed)
+      else
+        calls.send(:second)
+      end
+      SDKTrace::ExportResult::Success
+    end
+    exporter.shutdown_callback = ->(_timeout : Time::Span?) do
+      calls.send(:stopped)
+      SDK::Result::Success
+    end
+    spawn do
+      processor.on_end(fixture_span_data("first"))
+      done.send(nil)
+    end
+    receive_trace_signal(entered)
+    spawn do
+      processor.on_end(fixture_span_data("second"))
+      done.send(nil)
+    end
+    Fiber.yield
+    release.send(nil)
+    2.times { receive_trace_signal(done) }
+    Array.new(4) { receive_trace_signal(calls) }.should eq([:flush_timed_out, :deferred, :second, :stopped])
+  ensure
+    release.try &.close
+  end
+
+  it "gives a queued Simple export its own full timeout and warns for a negative timeout" do
+    exporter = CallbackSpanExporter.new
+    entered = Channel(Time::Span?).new(2)
+    release = Channel(Nil).new(1)
+    exporter.export_callback = ->(batch : Array(SDKTrace::SpanData), deadline : SDK::Deadline) do
+      entered.send(deadline.remaining)
+      receive_trace_signal(release) if batch.first.name == "first"
+      SDKTrace::ExportResult::Success
+    end
+    processor = SDKTrace::SimpleSpanProcessor.new(exporter, export_timeout: 40.milliseconds)
+    spawn { processor.on_end(fixture_span_data("first")) }
+    (receive_trace_signal(entered) || fail "expected a finite budget").should be > Time::Span.zero
+    spawn { processor.on_end(fixture_span_data("queued")) }
+    sleep 65.milliseconds
+    release.send(nil)
+    (receive_trace_signal(entered) || fail "expected a finite budget").should be > Time::Span.zero
+
+    diagnostics = collect_diagnostics do
+      fallback = SDKTrace::SimpleSpanProcessor.new(exporter, export_timeout: -1.second)
+      fallback.on_end(fixture_span_data("fallback"))
+      (receive_trace_signal(entered) || fail "expected a finite budget").should be > 29.seconds
+    end
+    diagnostics.map(&.[2]).should eq([Log::Severity::Warn])
+  ensure
+    release.try &.close
+  end
+
+  it "uses the reentrant shutdown deadline and shuts down once" do
+    exporter = CallbackSpanExporter.new
+    processor = SDKTrace::SimpleSpanProcessor.new(exporter)
+    deadline_used = Channel(Time::Span?).new(1)
+    exporter.export_callback = ->(_batch : Array(SDKTrace::SpanData), _deadline : SDK::Deadline) do
+      processor.shutdown(1.second).should eq(SDK::Result::Success)
+      SDKTrace::ExportResult::Success
+    end
+    exporter.shutdown_callback = ->(budget : Time::Span?) do
+      deadline_used.send(budget)
+      SDK::Result::Success
+    end
+    processor.on_end(fixture_span_data)
+    (receive_trace_signal(deadline_used) || fail "expected a finite budget").should be <= 1.second
+    processor.on_end(fixture_span_data)
+    processor.shutdown.should eq(SDK::Result::Failure)
+    select
+    when deadline_used.receive
+      fail "exporter was shut down again"
+    else
+    end
+  end
+
   it "defers reentrant shutdown cleanup to the exporting fiber" do
     exporter = CallbackSpanExporter.new
     processor = SDKTrace::SimpleSpanProcessor.new(exporter)
@@ -169,7 +311,7 @@ describe SDKTrace::SimpleSpanProcessor do
 
     processor.on_end(fixture_span_data)
     outcomes.should eq([SDK::Result::Success, SDK::Result::Success])
-    calls.map(&.[0]).should eq(["export", "flush", "return", "shutdown"])
+    calls.map(&.[0]).should eq(["export", "flush", "return", "flush", "shutdown"])
     calls.each { |(_, fiber)| fiber.should be(Fiber.current) }
     processor.shutdown.should eq(SDK::Result::Failure)
   end

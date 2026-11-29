@@ -1,13 +1,13 @@
 class OpenTelemetry::Exporter::OTLP
   private class Transport
     private alias Response = ::OpenTelemetry::Proto::Collector::Trace::V1::ExportTraceServiceResponse
-    private alias Status = ::Google::Rpc::Status
+    private alias Status = ::OpenTelemetry::Proto::Google::Rpc::Status
 
     def initialize(@options : Options)
     end
 
     def send(connection : Connection, payload : Bytes, attempt : Attempt) : {Outcome, Connection?}
-      request = HTTP::Request.new("POST", @options.endpoint.path, @options.headers, payload)
+      request = HTTP::Request.new("POST", @options.request_target, @options.headers, payload)
       request.headers["Host"] = @options.host_header
       request.content_length = payload.size.to_i64
 
@@ -19,13 +19,17 @@ class OpenTelemetry::Exporter::OTLP
     private def read_response(response, connection, attempt, keep_alive) : {Outcome, Connection?}
       attempt.remaining!
       status = response.status_code
-      if encoding = response.headers["Content-Encoding"]?
-        unless encoding.strip(" \t").compare("identity", case_insensitive: true) == 0
-          return {classify(status, response.headers), nil}
-        end
+      if unsupported_encoding?(response.headers)
+        return {classify(status, response.headers), nil}
       end
 
       io = response.body_io?
+      reusable = keep_alive && response.keep_alive?
+      if status.in?(201..299)
+        # Unexpected bodies on other successful statuses need no decoding.
+        return {Outcome.new(success: true), reusable && empty_body?(io) ? connection : nil}
+      end
+
       body = io ? read_body(io, connection.raw, attempt) : Bytes.empty
       unless body
         message = "OTLP HTTP #{status} response exceeds #{@options.max_response_size} bytes"
@@ -34,12 +38,21 @@ class OpenTelemetry::Exporter::OTLP
 
       attempt.remaining!
       outcome = classify(status, response.headers, body)
-      reusable = outcome.success? && keep_alive && response.keep_alive? && !io.is_a?(HTTP::UnknownLengthContent)
+      reusable = reusable && outcome.success? && !io.is_a?(HTTP::UnknownLengthContent)
       {outcome, reusable ? connection : nil}
     rescue ex : IO::Error
       status = response.status_code
       {Outcome.new(retryable: Retry.retryable?(status), retry_after: Retry.after(status, response.headers),
         message: "Could not read OTLP HTTP #{status} response body", exception: ex), nil}
+    end
+
+    private def unsupported_encoding?(headers : HTTP::Headers) : Bool
+      encoding = headers["Content-Encoding"]?
+      !!encoding && encoding.strip(" \t").compare("identity", case_insensitive: true) != 0
+    end
+
+    private def empty_body?(io : IO?) : Bool
+      io.nil? || (io.is_a?(IO::Sized) && io.read_remaining.zero?)
     end
 
     private def read_body(io : IO, raw : TCPSocket, attempt : Attempt) : Bytes?
@@ -79,11 +92,17 @@ class OpenTelemetry::Exporter::OTLP
 
     private def classify(status : Int32, headers : HTTP::Headers, body : Bytes? = nil) : Outcome
       if status == 200
-        return Outcome.new(success: true) unless body
+        return Outcome.new(success: true) if body.nil? || body.empty?
         return Outcome.new(success: true, message: "Could not decode OTLP HTTP 200 response") unless response = decode_response(body)
         return Outcome.new(success: true) unless partial = response.partial_success
 
-        Outcome.new(success: true, message: "OTLP partial success (#{partial.rejected_spans || 0} rejected spans)#{diagnostic_detail(partial.error_message)}")
+        rejected = partial.rejected_spans || 0
+        detail = diagnostic_detail(partial.error_message)
+        return Outcome.new(success: true) if rejected <= 0 && detail.empty?
+
+        Outcome.new(success: true, message: "OTLP partial success (#{rejected} rejected spans)#{detail}")
+      elsif status.in?(201..299)
+        Outcome.new(success: true)
       else
         detail = body.try { |bytes| decode_status(bytes).try(&.message) }
         Outcome.new(retryable: Retry.retryable?(status), retry_after: Retry.after(status, headers),

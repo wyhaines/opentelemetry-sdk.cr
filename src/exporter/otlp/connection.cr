@@ -12,6 +12,12 @@ class OpenTelemetry::Exporter::OTLP
           raw.write_timeout = attempt.remaining!
           request.to_io(@transport)
           @transport.flush
+          if attempt.idle
+            raw.read_timeout = attempt.remaining!
+            # Both the raw socket and the TLS stream buffer the peeked bytes.
+            # Once a byte arrives, leave retries to the normal response policy.
+            attempt.response_started = @transport.peek.try(&.empty?) == false
+          end
 
           loop do
             raw.read_timeout = attempt.remaining!

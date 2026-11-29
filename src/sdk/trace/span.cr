@@ -140,6 +140,8 @@ module OpenTelemetry::SDK::Trace
     end
 
     def do_end(end_time : Time?) : Nil
+      return if end_time.nil? && ended?
+
       time = end_time || SDK.span_timestamp
       data, limited = @lock.synchronize do
         return if @finished

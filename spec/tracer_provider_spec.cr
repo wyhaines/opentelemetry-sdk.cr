@@ -1,6 +1,82 @@
 require "./support/tracing"
 
+private class LifecycleProbeIds < SDKTrace::IdGenerator
+  def initialize(@trace_id : APITrace::TraceId = APITrace::TraceId::INVALID, *, @before_trace : Proc(Nil)? = nil,
+                 @before_span : Proc(Nil)? = nil)
+  end
+
+  def trace_id : APITrace::TraceId
+    @before_trace.try &.call
+    @trace_id
+  end
+
+  def span_id : APITrace::SpanId
+    @before_span.try &.call
+    APITrace::SpanId.new(3_u64)
+  end
+end
+
 describe SDKTrace::TracerProvider do
+  [:trace_id, :span_id].each do |phase|
+    it "does not start a recording span when retirement wins during #{phase}" do
+      entered = Channel(Nil).new(1)
+      resume = Channel(Nil).new(1)
+      finished = Channel(APITrace::Span).new(1)
+      pause_generation = -> do
+        entered.send(nil)
+        receive_trace_signal(resume)
+      end
+      id = APITrace::TraceId.new(1_u64, 2_u64)
+      ids = LifecycleProbeIds.new(id, before_trace: phase == :trace_id ? pause_generation : nil,
+        before_span: phase == :span_id ? pause_generation : nil)
+      samples = Atomic(Int32).new(0)
+      sampler = TraceProbeSampler.new do
+        samples.add(1)
+        SDKTrace::SamplingResult.new(:record_and_sample, APITrace::TraceState::EMPTY)
+      end
+      processor = TraceProbeProcessor.new
+      provider = SDKTrace::TracerProvider.new(sampler: sampler, id_generator: ids, span_processors: [processor])
+      tracer = provider.tracer("library")
+      start_trace_worker("paused ID generation") { finished.send(tracer.start_span("racing retirement")) }
+      receive_trace_signal(entered)
+      provider.shutdown(10.milliseconds).should eq(SDK::Result::Timeout)
+      resume.send(nil)
+      receive_trace_signal(finished).recording?.should be_false
+      samples.get.should eq(phase == :trace_id ? 0 : 1)
+      processor.starts.get.should eq(0)
+    ensure
+      resume.try &.close
+    end
+  end
+
+  it "reports an invalid root trace ID once without sampling it" do
+    samples = 0
+    sampler = TraceProbeSampler.new do
+      samples += 1
+      SDKTrace::SamplingResult.new(:record_and_sample, APITrace::TraceState::EMPTY)
+    end
+    provider = SDKTrace::TracerProvider.new(sampler: sampler, id_generator: LifecycleProbeIds.new)
+    diagnostics = collect_diagnostics { provider.tracer("library").start_span("invalid ID").recording?.should be_false }
+    samples.should eq(0)
+    diagnostics.map(&.[2]).should eq([Log::Severity::Warn])
+    diagnostics.first[1].to_s.should contain("trace ID")
+  end
+
+  it "warns on configuration setters after shutdown or when disabled" do
+    stopped = SDKTrace::TracerProvider.new
+    stopped.shutdown
+    [stopped, SDKTrace::TracerProvider.disabled].each do |provider|
+      diagnostics = collect_diagnostics do
+        provider.sampler = SDKTrace::AlwaysOnSampler.new
+        provider.id_generator = SDKTrace::RandomIdGenerator.new
+        provider.span_limits = SDKTrace::SpanLimits.new
+      end
+      diagnostics.map(&.[2]).should eq([Log::Severity::Warn] * 3)
+      [%q(Sampler), %q(ID generator), %q(Span limits)].each_with_index do |name, index|
+        diagnostics[index][1].to_s.should contain(name)
+      end
+    end
+  end
   it "caches scopes by value and publishes configuration to existing tracers" do
     provider = SDKTrace::TracerProvider.new
     tracer = provider.tracer("library", "1", schema_url: "schema", attributes: {"key": 1})

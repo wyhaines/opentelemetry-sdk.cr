@@ -5,6 +5,8 @@ require "../../proto/google_rpc_status.pb"
 class OpenTelemetry::Exporter::OTLP
   # Reads OTLP/HTTP success responses and status messages from JSON.
   # Concurrency: stateless and safe for concurrent use with separate inputs.
+  # :nodoc:
+  # Internal codec outside the SDK 1.0 API.
   module JsonDecoder
     private alias Response = ::OpenTelemetry::Proto::Collector::Trace::V1::ExportTraceServiceResponse
     private alias PartialSuccess = ::OpenTelemetry::Proto::Collector::Trace::V1::ExportTracePartialSuccess
@@ -26,7 +28,7 @@ class OpenTelemetry::Exporter::OTLP
     end
 
     # Reads the status code and message. The transport handles HTTP response classification.
-    def self.decode_status(body : String | IO) : ::Google::Rpc::Status?
+    def self.decode_status(body : String | IO) : ::OpenTelemetry::Proto::Google::Rpc::Status?
       json = JSON::PullParser.new(body)
       code = nil
       message = nil
@@ -37,7 +39,7 @@ class OpenTelemetry::Exporter::OTLP
         else                json.skip
         end
       end
-      ::Google::Rpc::Status.new(code: code, message: message) if json.kind.eof?
+      ::OpenTelemetry::Proto::Google::Rpc::Status.new(code: code, message: message) if json.kind.eof?
     rescue
       nil
     end

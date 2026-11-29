@@ -16,12 +16,20 @@ private def set_otel_env(values : Hash(String, String)) : Nil
   values.each { |name, value| ENV[name] = value }
 end
 
-private def assert_env_warnings(values : Hash(String, String), &)
+private def assert_env_warnings(values : Hash(String, String), *, redacted : String? = nil, &)
   set_otel_env(values)
   diagnostics = collect_diagnostics { yield }
   diagnostics.size.should eq(values.size)
   values.each do |name, value|
-    diagnostics.any? { |_, message, severity| severity.warn? && message.to_s.includes?(name) && (message.to_s.includes?(value) || message.to_s.includes?(value.inspect)) }.should be_true
+    entry = diagnostics.find { |_, message, severity| severity.warn? && message.to_s.includes?(name) }
+    message = entry.try(&.[1]).to_s
+    entry.should_not be_nil
+    case name
+    when redacted
+      message.should_not contain(value)
+    else
+      (message.includes?(value) || message.includes?(value.inspect)).should be_true
+    end
   end
 end
 
@@ -88,28 +96,53 @@ describe "SDK environment configuration" do
     end
   end
 
-  it "applies each OTEL_LOG_LEVEL value to the default handler on configure" do
-    severities = [Log::Severity::Debug, Log::Severity::Info, Log::Severity::Warn, Log::Severity::Error]
-    {
-      "DeBuG" => Log::Severity::Debug,
-      "info"  => Log::Severity::Info,
-      "warn"  => Log::Severity::Warn,
-      "error" => Log::Severity::Error,
-      "none"  => Log::Severity::None,
-      ""      => Log::Severity::Info,
-    }.each do |level, threshold|
-      ENV["OTEL_LOG_LEVEL"] = level
-      OpenTelemetry.configure
-      Log.capture("opentelemetry") do |entries|
-        severities.each do |severity|
-          OpenTelemetry.handle_error(message: "config log probe", severity: severity)
+  it "writes default diagnostics to stderr, applies levels, and warns after a quiet configuration" do
+    root = File.expand_path("..", __DIR__)
+    executable = File.tempname("otel-log-spec")
+    File.tempfile("otel-log-spec", ".cr") do |program|
+      program.puts %(require "opentelemetry-sdk")
+      program.puts %(OpenTelemetry.handle_error(message: "before configure"))
+      program.puts %(OpenTelemetry.configure)
+      program.puts %(OpenTelemetry.handle_error(message: "after configure"))
+      program.puts <<-'CRYSTAL'
+        ["DeBuG", "info", "warn", "error", "", "none", "verbose"].each do |level|
+          ENV["OTEL_LOG_LEVEL"] = level
+          OpenTelemetry.configure
+          [:debug, :info, :warn, :error].each do |severity|
+            OpenTelemetry.handle_error(message: "config log probe #{level.inspect} #{severity}", severity: Log::Severity.parse(severity.to_s))
+          end
         end
-        severities.each do |severity|
-          entries.next(severity, "config log probe") if severity >= threshold
+        CRYSTAL
+      program.flush
+      build = IO::Memory.new
+      args = ["build", "--threads", "2", program.path, "-o", executable]
+      run_spec_compiler(args, root, build, sdk_compiler_env(root)).success?.should be_true, build.to_s
+      stdout = IO::Memory.new
+      stderr = IO::Memory.new
+      Process.run("timeout", ["60s", executable], output: stdout, error: stderr).success?.should be_true
+      stdout.to_s.should be_empty
+      stderr.to_s.should contain("before configure")
+      stderr.to_s.should contain("after configure")
+      stderr.to_s.scan(/Invalid OTEL_LOG_LEVEL value "verbose"/).size.should eq(1)
+      {
+        "DeBuG"   => %w[debug info warn error],
+        "info"    => %w[info warn error],
+        "warn"    => %w[warn error],
+        "error"   => %w[error],
+        ""        => %w[info warn error],
+        "none"    => [] of String,
+        "verbose" => %w[info warn error],
+      }.each do |level, expected|
+        prefix = "config log probe #{level.inspect} "
+        messages = stderr.to_s.lines.compact_map do |line|
+          _, found, severity = line.partition(prefix)
+          severity unless found.empty?
         end
-        entries.empty
+        messages.should eq(expected)
       end
     end
+  ensure
+    File.delete(executable) if executable && File.exists?(executable)
   end
 
   it "warns for invalid log levels and preserves application-provided handlers" do
@@ -204,6 +237,25 @@ describe "SDK environment configuration" do
     assert_env_warnings({"OTEL_TRACES_EXPORTER" => "logging,console"}) do
       OpenTelemetry.configure.span_processors.map(&.class).should eq([SDKTrace::SimpleSpanProcessor])
     end
+  end
+
+  it "warns and falls back to at most 512 spans when the env batch size exceeds the queue" do
+    {1024 => 512, 16 => 16}.each do |queue, expected|
+      assert_env_warnings({"OTEL_BSP_MAX_EXPORT_BATCH_SIZE" => "2000"}) do
+        ENV["OTEL_BSP_MAX_QUEUE_SIZE"] = queue.to_s
+        configured_batch.config_spec_batch_settings[1].should eq(expected)
+      end
+    end
+
+    diagnostics = collect_diagnostics do
+      set_otel_env({
+        "OTEL_BSP_MAX_QUEUE_SIZE"        => Int32::MAX.to_s,
+        "OTEL_BSP_MAX_EXPORT_BATCH_SIZE" => Int32::MAX.to_s,
+      })
+      configured_batch.config_spec_batch_settings[1].should eq(512)
+    end
+    diagnostics.map(&.[2]).should eq([Log::Severity::Warn, Log::Severity::Warn])
+    diagnostics.first[1].to_s.should contain("OTEL_BSP_MAX_EXPORT_BATCH_SIZE")
   end
 
   it "reads the four batch settings once and validates or clamps them" do
@@ -303,7 +355,7 @@ describe "SDK environment configuration" do
       "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL"    => "grpc",
       "OTEL_EXPORTER_OTLP_TRACES_COMPRESSION" => "brotli",
       "OTEL_EXPORTER_OTLP_TRACES_TIMEOUT"     => "-1",
-    }) do
+    }, redacted: "OTEL_EXPORTER_OTLP_TRACES_HEADERS") do
       fallback = configured_otlp
       fallback.endpoint.should eq(generic.endpoint)
       fallback.config_spec_headers["X-Env"]?.should be_nil

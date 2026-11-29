@@ -38,6 +38,7 @@ describe Factory do
 
   {
     "an unknown literal" => {"OpenTelemetry::Exporter.new(:unexpected)", "Unknown OpenTelemetry exporter variant"},
+    "a block"            => {"OpenTelemetry::Exporter.new(:null) { }", "does not accept a block"},
     "runtime options"    => {"name = \"io\"; OpenTelemetry::Exporter.new(name, io: IO::Memory.new)", "options require a literal variant"},
   }.each do |scenario, (expression, message)|
     it "rejects #{scenario} at compile time" do

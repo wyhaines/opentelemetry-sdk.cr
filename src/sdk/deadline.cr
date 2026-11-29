@@ -2,6 +2,9 @@ module OpenTelemetry::SDK
   # An absolute monotonic deadline or an unlimited budget.
   # Concurrency: immutable and safe to share.
   struct Deadline
+    # Effectively unlimited while remaining within the range of runtime timers.
+    CEILING = 365.days
+
     private def initialize(@instant : Time::Instant?)
     end
 
@@ -14,10 +17,7 @@ module OpenTelemetry::SDK
       now = Time.instant
       return new(now) unless span.positive?
 
-      new(now + span)
-    rescue ex : OverflowError
-      OpenTelemetry.handle_error(ex, "Deadline exceeds the monotonic clock range", severity: :warn)
-      new(Time::Instant.new(Int64::MAX, 999_999_999))
+      new(now + Math.min(span, CEILING))
     end
 
     # Converts a lifecycle timeout. Nil means unlimited.

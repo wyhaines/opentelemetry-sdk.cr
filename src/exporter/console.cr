@@ -1,5 +1,8 @@
 module OpenTelemetry::Exporter
   # Writes one OTLP JSON TracesData object per line. Intended for diagnostics and local development.
+  # Writes to STDOUT and caller-supplied IOs are synchronous. The specification
+  # exempts these writes from deadline enforcement. Process STDOUT inherits
+  # Crystal's broken-pipe behavior. Use a caller-owned IO such as a File in production.
   # Concurrency: writes are serialized per exporter. Flush and shutdown are safe during export.
   class Console < SDK::Trace::SpanExporter
     private alias ExportResult = SDK::Trace::ExportResult
@@ -30,6 +33,10 @@ module OpenTelemetry::Exporter
     rescue ex
       OpenTelemetry.handle_error(ex, "Could not write OTLP JSON to the console")
       ExportResult::Failure
+    end
+
+    def shutdown? : Bool
+      @write_slot.closed?
     end
 
     # Stops new writes and leaves the caller's IO open.

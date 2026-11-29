@@ -3,6 +3,8 @@ require "../../proto/trace_service.pb"
 class OpenTelemetry::Exporter::OTLP
   # Encodes finished spans as a binary OTLP ExportTraceServiceRequest.
   # Concurrency: stateless and safe for concurrent use with separate or read-only batches.
+  # :nodoc:
+  # Internal codec outside the SDK 1.0 API.
   module ProtoEncoder
     private alias Common = ::OpenTelemetry::Proto::Common::V1
     private alias Resource = ::OpenTelemetry::Proto::Resource::V1::Resource
@@ -84,7 +86,11 @@ class OpenTelemetry::Exporter::OTLP
     end
 
     private def self.attributes(entries : Attributes | Hash(String, AnyValue)) : Array(Common::KeyValue)
-      entries.map { |key, value| Common::KeyValue.new(key: Encoding.scrub(key), value: any_value(value)) }
+      values = [] of Common::KeyValue
+      Encoding.each_attribute(entries) do |key, value|
+        values << Common::KeyValue.new(key: key, value: any_value(value))
+      end
+      values
     end
 
     private def self.any_value(value : AnyValue) : Common::AnyValue

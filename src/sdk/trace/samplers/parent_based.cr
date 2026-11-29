@@ -1,7 +1,13 @@
 module OpenTelemetry::SDK::Trace
   # Selects a delegate using the parent span's validity, locality, and sampled flag.
-  # Concurrency: immutable and safe for concurrent use with concurrent-safe delegates.
+  # Concurrency: shutdown state is atomic and sampling is safe for concurrent use with concurrent-safe delegates.
   class ParentBasedSampler < Sampler
+    @stopped = Atomic(Bool).new(false)
+
+    protected def stopped? : Bool
+      @stopped.get
+    end
+
     def initialize(@root : Sampler, *, @remote_parent_sampled : Sampler = AlwaysOnSampler.new,
                    @remote_parent_not_sampled : Sampler = AlwaysOffSampler.new,
                    @local_parent_sampled : Sampler = AlwaysOnSampler.new,
@@ -12,6 +18,8 @@ module OpenTelemetry::SDK::Trace
                       name : String, kind : OpenTelemetry::Trace::SpanKind,
                       attributes : Attributes, links : Indexable(OpenTelemetry::Trace::Link)) : SamplingResult
       with_parent(parent_context) do |parent|
+        return SamplingResult.new(:drop, parent.trace_state) if stopped?
+
         delegate = if !parent.valid?
                      @root
                    elsif parent.remote?
@@ -33,6 +41,8 @@ module OpenTelemetry::SDK::Trace
 
     # Shuts down each distinct delegate under the same deadline. Timeout takes precedence over failure.
     def shutdown(timeout : Time::Span? = 30.seconds) : SDK::Result
+      return SDK::Result::Failure if @stopped.swap(true)
+
       deadline = SDK::Deadline.from_timeout(timeout)
       delegates = [@root, @remote_parent_sampled, @remote_parent_not_sampled, @local_parent_sampled, @local_parent_not_sampled]
       result = SDK::Result::Success

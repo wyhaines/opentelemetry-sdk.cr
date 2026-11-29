@@ -225,16 +225,16 @@ describe OTLPExporter do
     end
   end
 
-  it "prefers code endpoints, preserves escaped paths, and ignores URL credentials and query" do
+  it "prefers code endpoints, preserves escaped paths and query, and ignores URL credentials" do
     Collector.collector do |listener|
-      uri = URI.parse("http://user:password@127.0.0.1:#{listener.local_address.port}/custom%2Ftraces?ignore=1#fragment")
+      uri = URI.parse("http://user:password@127.0.0.1:#{listener.local_address.port}/custom%2Ftraces?tenant=a%2Fb&mode=trace#fragment")
       exporter = OTLPExporter.new(endpoint: uri, env: {"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" => "http://unused.invalid"})
       uri.path = "/changed"
       exporter.endpoint.path = "/also-changed"
       done = Collector.serve do
         Collector.accept(listener) do |socket|
           request = Collector.request(socket)[0]
-          request.resource.should eq("/custom%2Ftraces")
+          request.resource.should eq("/custom%2Ftraces?tenant=a%2Fb&mode=trace")
           request.headers.has_key?("Authorization").should be_false
           Collector.reply(socket)
         end
@@ -242,6 +242,17 @@ describe OTLPExporter do
       Collector.export(exporter).should eq(OTLPResult::Success)
       Collector.finish(done)
       exporter.shutdown
+    end
+  end
+
+  it "warns once for a trace endpoint with request-line bytes in its query" do
+    ["\r", "\n", " ", "\0", "\u007f"].each do |byte|
+      uri = URI.parse("http://127.0.0.1:4318/custom")
+      uri.query = "key=#{byte}value"
+      diagnostics = collect_diagnostics do
+        OTLPExporter.new(env: {"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" => uri.to_s}).endpoint.path.should eq("/v1/traces")
+      end
+      diagnostics.map(&.[2]).should eq([Log::Severity::Warn])
     end
   end
 
@@ -298,6 +309,23 @@ describe OTLPExporter do
       Collector.finish(done)
       diagnostics.size.should eq(4)
       diagnostics.map(&.[2]).should eq([Log::Severity::Warn] * 4)
+    end
+  end
+
+  it "keeps malformed header credentials out of diagnostics" do
+    diagnostics = collect_diagnostics do
+      OTLPExporter.new(env: {
+        "OTEL_EXPORTER_OTLP_TRACES_HEADERS" => "Authorization=secret%ZZ",
+        "OTEL_EXPORTER_OTLP_HEADERS"        => "Authorization=ignored",
+      })
+      OTLPExporter.new(env: {"OTEL_EXPORTER_OTLP_HEADERS" => "Authorization=secret#{OTLP_INVALID_UTF8}"})
+    end
+    diagnostics.size.should eq(2)
+    diagnostics.first[1].to_s.should contain("Authorization")
+    diagnostics.each do |error, message, severity|
+      error.should be_nil
+      message.to_s.should_not contain("secret")
+      severity.warn?.should be_true
     end
   end
 
@@ -379,6 +407,79 @@ describe OTLPExporter do
     end
   {% end %}
 
+  it "accepts any 2xx and parses partial success only for a nonempty 200 response" do
+    Collector.collector do |listener|
+      exporter = Collector.defaults(listener, protocol: OTLPExporter::Protocol::HttpJson)
+      done = Collector.serve do
+        [{200, ""}, {201, %({"partialSuccess":{"rejectedSpans":1}})}, {202, ""}, {204, nil}, {299, ""}].each do |status, body|
+          Collector.accept(listener) do |socket|
+            Collector.request(socket)
+            Collector.reply(socket, status, body, headers: HTTP::Headers{"Connection" => "close"})
+          end
+        end
+      end
+      diagnostics = collect_diagnostics do
+        5.times { Collector.export(exporter).should eq(OTLPResult::Success) }
+      end
+      Collector.finish(done)
+      diagnostics.should be_empty
+      exporter.shutdown
+    end
+  end
+
+  it "reconnects immediately on a stale keep-alive socket but backs off after a response byte" do
+    ["", "HTTP/1.1 503 Unavailable\r\nContent-Length: 5\r\n\r\nx"].each do |prefix|
+      Collector.collector do |listener|
+        exporter = Collector.defaults(listener)
+        closed = Channel(Time::Instant).new(1)
+        done = Collector.serve do
+          started = Collector.accept(listener) do |socket|
+            Collector.request(socket)
+            Collector.reply(socket)
+            Collector.request(socket)
+            socket << prefix
+            socket.flush
+            Time.instant
+          end
+          closed.send(started)
+          Collector.accept(listener) do |socket|
+            Collector.request(socket)
+            elapsed = Time.instant - Collector.event(closed)
+            if prefix.empty?
+              elapsed.should be < 450.milliseconds
+            else
+              elapsed.should be >= 450.milliseconds
+            end
+            Collector.reply(socket)
+          end
+        end
+        Collector.export(exporter).should eq(OTLPResult::Success)
+        Collector.export(exporter).should eq(OTLPResult::Success)
+        Collector.finish(done)
+        exporter.shutdown
+      end
+    end
+  end
+
+  it "uses the default timeout and warns once for a negative code-level timeout" do
+    diagnostics = collect_diagnostics do
+      exporter = OTLPExporter.new(timeout: -1.second, env: {"OTEL_EXPORTER_OTLP_TIMEOUT" => "123"})
+      exporter.timeout.should eq(10.seconds)
+    end
+    diagnostics.map(&.[2]).should eq([Log::Severity::Warn])
+    diagnostics.first[1].to_s.should contain("timeout")
+  end
+
+  it "succeeds on an empty batch without opening a connection" do
+    Collector.collector do |listener|
+      exporter = Collector.defaults(listener)
+      listener.read_timeout = 150.milliseconds
+      exporter.export([] of SDKTrace::SpanData, SDK::Deadline.after(150.milliseconds)).should eq(OTLPResult::Success)
+      expect_raises(IO::TimeoutError) { listener.accept }
+      exporter.shutdown
+    end
+  end
+
   it "reuses a connection after reading a chunked response through its trailers" do
     Collector.collector do |listener|
       exporter = Collector.defaults(listener, protocol: OTLPExporter::Protocol::HttpJson, max_response_size: 2)
@@ -400,21 +501,28 @@ describe OTLPExporter do
 
   it "retries HTTP 429, 502, 503, and 504 without reporting recovered failures" do
     Collector.collector do |listener|
-      exporter = Collector.defaults(listener)
+      exporter = Collector.defaults(listener, timeout: 18.seconds)
+      listener.read_timeout = 10.seconds
       done = Collector.serve do
         payload = nil
-        [502, 504, 429, 503, 200].each do |status|
+        replied = nil
+        [429, 503, 502, 504, 200].each do |status|
           Collector.accept(listener) do |socket|
             _, body = Collector.request(socket)
+            if previous = replied
+              (Time.instant - previous).should be >= 450.milliseconds
+            end
             payload ||= body
             body.should eq(payload)
-            headers = HTTP::Headers{"Retry-After" => status.in?(429, 503) ? "0" : "999"}
+            retry_after = {429 => "0", 503 => "-1"}.fetch(status, "999")
+            headers = HTTP::Headers{"Retry-After" => retry_after}
+            replied = Time.instant
             Collector.reply(socket, status, headers: headers)
           end
         end
       end
       diagnostics = collect_diagnostics do
-        Collector.export(exporter, timeout: 12.seconds).should eq(OTLPResult::Success)
+        Collector.export(exporter, timeout: 18.seconds).should eq(OTLPResult::Success)
       end
       Collector.finish(done)
       diagnostics.should be_empty
@@ -465,7 +573,7 @@ describe OTLPExporter do
         done = Collector.serve do
           Collector.accept(listener) do |socket|
             Collector.request(socket)
-            rpc = Google::Rpc::Status.new(message: "é" * 512 + "extra")
+            rpc = OpenTelemetry::Proto::Google::Rpc::Status.new(message: "é" * 512 + "extra")
             Collector.reply(socket, status, rpc.to_protobuf.to_s)
             Collector.expect_closed(socket)
           end
@@ -523,7 +631,7 @@ end
 {% end %}
 
 describe OTLPExporter do
-  it "honors an HTTP-date Retry-After and skips dates and deltas beyond the deadline" do
+  it "backs off after a past Retry-After date and caps large hints at the deadline" do
     Collector.collector do |listener|
       exporter = Collector.defaults(listener)
       done = Collector.serve do
@@ -534,17 +642,19 @@ describe OTLPExporter do
             if header
               Collector.reply(socket, 429, headers: HTTP::Headers{"Retry-After" => header})
             else
-              Collector.reply(socket)
+              Collector.reply(socket, headers: HTTP::Headers{"Connection" => "close"})
             end
           end
         end
       end
+      before = Time.instant
       Collector.export(exporter).should eq(OTLPResult::Success)
+      (Time.instant - before).should be >= 450.milliseconds
       diagnostics = collect_diagnostics do
         2.times do
           before = Time.instant
-          Collector.export(exporter, timeout: 4.seconds).should eq(OTLPResult::Failure)
-          (Time.instant - before).should be < 3.seconds
+          Collector.export(exporter, timeout: 700.milliseconds).should eq(OTLPResult::Failure)
+          (Time.instant - before).should be >= 650.milliseconds
         end
       end
       Collector.finish(done)
@@ -843,6 +953,34 @@ describe OTLPExporter do
       Collector.finish(done)
       diagnostics.map(&.[1]).should eq(["OTLP export failed with HTTP 400"])
       exporter.shutdown
+    end
+  end
+
+  it "accepts empty and zero-valued partial-success messages without warnings" do
+    Collector.collector do |listener|
+      messages = {OTLPExporter::Protocol::HttpProtobuf => [String.new(Bytes[0x0a, 0x00])],
+                  OTLPExporter::Protocol::HttpJson     => [%({"partialSuccess":{}}), %({"partialSuccess":{"rejectedSpans":"0","errorMessage":""}})]}
+      done = Collector.serve do
+        messages.each_value do |bodies|
+          bodies.each do |body|
+            Collector.accept(listener) do |socket|
+              Collector.request(socket)
+              Collector.reply(socket, body: body)
+            end
+          end
+        end
+      end
+      diagnostics = collect_diagnostics do
+        messages.each do |protocol, bodies|
+          bodies.each do
+            exporter = Collector.defaults(listener, protocol: protocol)
+            Collector.export(exporter).should eq(OTLPResult::Success)
+            exporter.shutdown
+          end
+        end
+      end
+      Collector.finish(done)
+      diagnostics.should be_empty
     end
   end
 
