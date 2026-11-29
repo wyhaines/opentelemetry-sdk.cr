@@ -22,4 +22,12 @@ module OpenTelemetry::SDK
     CLOCK.set(clock)
     clock
   end
+
+  # :nodoc:
+  protected def self.span_timestamp : Time
+    clock.now
+  rescue ex
+    OpenTelemetry.handle_error(ex, "Could not read SDK clock")
+    Time.utc
+  end
 end
